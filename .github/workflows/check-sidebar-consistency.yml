@@ -1,0 +1,19 @@
+name: Check Freeda sidebar
+on:
+  push:
+    branches: ['codex/check-sidebar-consistency']
+    paths: ['.github/workflows/check-sidebar-consistency.yml']
+permissions:
+  contents: read
+jobs:
+  sidebar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
+      - run: python -m pip install -r requirements-build.txt
+      - run: xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
