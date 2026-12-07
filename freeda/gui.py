@@ -1323,6 +1323,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         row += 1
         self.web_export_format_var = tk.StringVar(value="JPEG")
         self.print_export_format_var = tk.StringVar(value="JPEG")
+        self.web_export_format_var.trace_add("write", self._sync_export_formats)
+        self.print_export_format_var.trace_add("write", self._sync_export_formats)
         self.web_export_format_menu = self._option(
             self.sidebar, self.web_export_format_var, WEB_OUTPUT_FORMATS, lambda _v: self.schedule_preview())
         self.print_export_format_menu = self._option(
@@ -2080,6 +2082,16 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         if self.mode_var.get() == "Print":
             return self.print_export_format_var
         return self.web_export_format_var
+
+    def _sync_export_formats(self, variable, *_args):
+        web = self.web_export_format_var
+        printed = self.print_export_format_var
+        if web.get() not in PRINT_OUTPUT_FORMATS or web.get() == printed.get():
+            return
+        if variable == str(web):
+            printed.set(web.get())
+        else:
+            web.set(printed.get())
 
     def _output_format(self, mode=None) -> OutputFormat:
         mode = self.mode_var.get() if mode is None else mode
