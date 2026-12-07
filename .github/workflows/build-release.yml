@@ -110,7 +110,7 @@ jobs:
 
   publish:
     needs: [windows, unix]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Release Freeda 1.3'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Freeda 1.3')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -141,7 +141,7 @@ jobs:
           else
             gh release create "$tag" --target "$GITHUB_SHA" --draft --title 'Freeda 1.3' --notes-file RELEASE_NOTES_1.3.md
           fi
-          gh release upload "$tag" "${files[@]/#/artifacts/}" artifacts/SHA256SUMS.txt --clobber
+          gh release upload "$tag" artifacts/* --clobber
           gh release edit "$tag" --draft=false --latest
 
   publish-title-bar-update:

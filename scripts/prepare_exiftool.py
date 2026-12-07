@@ -23,10 +23,17 @@ def main():
     downloads.mkdir(exist_ok=True)
     archive = downloads / name
     if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
-        subprocess.run(["curl.exe" if windows else "curl", "-fL", "--retry", "3",
-            f"https://sourceforge.net/projects/exiftool/files/{name}/download", "-o", str(archive)], check=True)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
-        raise RuntimeError("Official ExifTool archive checksum mismatch.")
+        with tempfile.TemporaryDirectory(dir=downloads) as folder:
+            candidate = Path(folder) / name
+            subprocess.run(
+                ["curl.exe" if windows else "curl", "-fL", "--retry", "3", "--retry-all-errors",
+                 "--connect-timeout", "15", "--max-time", "180",
+                 f"https://downloads.sourceforge.net/project/exiftool/{name}", "-o", str(candidate)],
+                check=True,
+            )
+            if hashlib.sha256(candidate.read_bytes()).hexdigest() != checksum:
+                raise RuntimeError("Official ExifTool archive checksum mismatch.")
+            candidate.replace(archive)
     tools = ROOT / "tools"
     tools.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=downloads) as folder:
