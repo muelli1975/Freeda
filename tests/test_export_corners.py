@@ -1,9 +1,10 @@
-"""JPEG backgrounds, preserved PNG alpha and antialiased outer edges."""
+"""JPEG backgrounds, transparent formats and antialiased outer edges."""
 import unittest
 import tempfile
 from pathlib import Path
 from dataclasses import replace
 from PIL import Image
+from freeda.config import PRINT_OUTPUT_FORMATS, WEB_OUTPUT_FORMATS
 from freeda.models import OutputFormat, LayoutMode, WebRenderOptions, PrintRenderOptions
 from freeda.render import render_web, save_render
 from freeda.print_render import render_print
@@ -18,7 +19,8 @@ class CornerTests(unittest.TestCase):
             for kind, base, render, bg in (
                 ("web",WebRenderOptions(target_long_edge=600,layout=LayoutMode.PARALLEL),render_web,(0,0,0)),
                 ("print",PrintRenderOptions(dpi=96),render_print,(255,255,255))):
-                for output in OutputFormat:
+                formats = WEB_OUTPUT_FORMATS if kind == "web" else PRINT_OUTPUT_FORMATS
+                for output in formats.values():
                     options = replace(base, outer_radius_percent=5,frame_color="#eee5d3",output_format=output)
                     image = render(source,options)
                     self.assertEqual(image.getpixel((0,0))[3],0)
@@ -26,9 +28,8 @@ class CornerTests(unittest.TestCase):
                     shown = preview_export_image(image,options)
                     target = Path(tmp)/f"{kind}_{output.value}"
                     save_render(image,target,output,background_color="#ffffff" if kind=="print" else "#000000")
-                    suffix = ".png" if output == OutputFormat.PNG else ".jpg"
-                    with Image.open(target.with_suffix(suffix)) as saved:
-                        if output == OutputFormat.PNG:
+                    with Image.open(target.with_suffix(output.suffix)) as saved:
+                        if output != OutputFormat.JPEG:
                             self.assertEqual(saved.mode,"RGBA")
                             self.assertEqual(saved.getpixel((0,0))[3],0)
                             self.assertEqual(shown.getpixel((0,0))[3],0)

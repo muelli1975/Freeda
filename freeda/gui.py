@@ -29,7 +29,8 @@ from .config import (
     DEFAULT_COLOR_PRESET,
     DEFAULT_FRAME_COLOR,
     LAYOUTS,
-    OUTPUT_FORMATS,
+    PRINT_OUTPUT_FORMATS,
+    WEB_OUTPUT_FORMATS,
     PRINT_FORMAT_PRESETS,
     CARD_TEMPLATES,
     WEB_SIZE_PRESETS,
@@ -37,7 +38,7 @@ from .config import (
 from .fonts import available_fonts
 from .presets import ROUNDED_RECTANGLE, migrate_contour
 from .i18n import translate
-from .models import DEFAULT_LOGO_HEIGHT_PERCENT, BatchItem, CaptionMode, Crop, CuttingGuide, EyeShape, LayoutMode, OutputFormat, PrintMargins, PrintRenderOptions, WebRenderOptions
+from .models import DEFAULT_LOGO_HEIGHT_PERCENT, BatchItem, CaptionMode, Crop, CuttingGuide, EyeShape, LayoutMode, PrintMargins, PrintRenderOptions, WebRenderOptions
 from .logos import import_logo, resolve_logo, load_logo
 from .print_layout import print_layout
 from .notifications import play_ready_sound
@@ -132,8 +133,6 @@ _PRESET_VARIABLES = (
 
 class LocalisedUI:
     def tr(self, text):
-        if text == "PNG":
-            text = "PNG (mit Transparenz)"
         return translate(text, self.language)
 
     def _set_text(self, widget, text):
@@ -1322,10 +1321,15 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._build_logo_controls(caption_start_row)
         self._label(self.sidebar, "Dateiformat", section=True).grid(row=row, column=0, sticky="ew", padx=20)
         row += 1
-        self.format_var = tk.StringVar(value="JPEG")
-        self._option(
-            self.sidebar, self.format_var, OUTPUT_FORMATS, lambda _v: self.schedule_preview()
-        ).grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 8))
+        self.web_export_format_var = tk.StringVar(value="JPEG")
+        self.print_export_format_var = tk.StringVar(value="JPEG")
+        self.web_export_format_menu = self._option(
+            self.sidebar, self.web_export_format_var, WEB_OUTPUT_FORMATS, lambda _v: self.schedule_preview())
+        self.print_export_format_menu = self._option(
+            self.sidebar, self.print_export_format_var, PRINT_OUTPUT_FORMATS, lambda _v: self.schedule_preview())
+        for menu in (self.web_export_format_menu, self.print_export_format_menu):
+            menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 8))
+        self.print_export_format_menu.grid_remove()
         row += 1
 
         self.use_program_output = tk.BooleanVar(value=self._settings.get("use_program_output", True) is not False)
@@ -1653,9 +1657,13 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         if is_web:
             self.web_controls.grid()
             self.print_controls.grid_remove()
+            self.web_export_format_menu.grid()
+            self.print_export_format_menu.grid_remove()
         else:
             self.web_controls.grid_remove()
             self.print_controls.grid()
+            self.web_export_format_menu.grid_remove()
+            self.print_export_format_menu.grid()
         self._refresh_output()
         self._refresh_start()
         self._refresh_preview_note()
@@ -2066,8 +2074,12 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         return export_targets(list(self.items), output,
                               self.input_root, self.mode_var.get().lower(), output_format)
 
-    def _output_format(self) -> OutputFormat:
-        return OutputFormat.PNG if self.format_var.get() == "PNG" else OutputFormat.JPEG
+    @property
+    def format_var(self):
+        # Saved presets store one format together with their Web or Print mode.
+        if self.mode_var.get() == "Print":
+            return self.print_export_format_var
+        return self.web_export_format_var
 
     def _web_options(self, *, allow_pending_logo=False) -> WebRenderOptions:
         size = self.size_var.get()
@@ -2098,7 +2110,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             caption="" if self._logo_pending() else self.caption_var.get(),
             font_family=self.font_var.get(),
             caption_size_percent=float(self.caption_size_var.get()),
-            output_format=self._output_format(),
+            output_format=WEB_OUTPUT_FORMATS[self.web_export_format_var.get()],
             eye_shape=_EYE_SHAPES[self.eye_shape_var.get()],
             arch_height_percent=self._arch_height(),
             **self._logo_options(allow_pending=allow_pending_logo),
@@ -2233,7 +2245,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             caption_size_percent=float(self.caption_size_var.get()),
             inner_radius_percent=self._image_radius(),
             bottom_radius_percent=self._bottom_radius(),
-            output_format=self._output_format(),
+            output_format=PRINT_OUTPUT_FORMATS[self.print_export_format_var.get()],
             cutting_guide=_CUTTING_GUIDES[self.cutting_var.get()],
             outer_radius_percent=self._radius(self.outer_radius_var),
             crop=self._current_crop("Print"),
