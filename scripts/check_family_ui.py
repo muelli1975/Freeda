@@ -99,6 +99,23 @@ with tempfile.TemporaryDirectory() as directory:
                     for language in ("Deutsch","English"):
                         app._language_changed(language)
                         app.update()
+                        canvas = app.sidebar._parent_canvas
+                        separators = (app.header_separator, app.status_separator)
+                        capture = ImageGrab.grab()
+                        for separator in separators:
+                            assert separator.winfo_ismapped()
+                            assert separator.winfo_height() == 1
+                            x = separator.winfo_rootx() + separator.winfo_width() // 2
+                            y = separator.winfo_rooty()
+                            assert capture.getpixel((x, y))[:3] == (51, 51, 51), "Sidebar rule is not visible"
+                        assert separators[0].winfo_rooty() < canvas.winfo_rooty()
+                        assert canvas.winfo_rooty() + canvas.winfo_height() <= separators[1].winfo_rooty()
+                        before = [widget.winfo_rooty() for widget in (*separators, app.language_menu, primary)]
+                        canvas.yview_moveto(1)
+                        app.update_idletasks()
+                        assert [widget.winfo_rooty() for widget in (*separators, app.language_menu, primary)] == before
+                        canvas.yview_moveto(0)
+                        app.update_idletasks()
                         primary._canvas.event_generate("<Leave>")
                         app.update()
                         colors(primary, palette["start"], palette["start_text"], palette["border"])
