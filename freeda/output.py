@@ -6,7 +6,7 @@ from .models import BatchItem, OutputFormat
 def export_targets(items: list[BatchItem], custom_root: Path | None,
                    input_root: Path | None, mode: str, output_format: OutputFormat) -> list[Path]:
     """Preserve each input tree; stable names overwrite previous exports only."""
-    suffix = ".png" if output_format == OutputFormat.PNG else ".jpg"
+    suffix = OutputFormat(output_format).suffix
     originals = {str(item.source.resolve()).casefold() for item in items}
     reserved = set()
     targets = []

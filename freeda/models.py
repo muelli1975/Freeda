@@ -17,6 +17,17 @@ class LayoutMode(str, Enum):
 class OutputFormat(str, Enum):
     JPEG = "jpeg"
     PNG = "png"
+    AVIF = "avif"
+    WEBP_STANDARD = "webp_standard"
+    WEBP_LOSSLESS = "webp_lossless"
+
+    @property
+    def suffix(self) -> str:
+        if self is OutputFormat.JPEG:
+            return ".jpg"
+        if self in (OutputFormat.WEBP_STANDARD, OutputFormat.WEBP_LOSSLESS):
+            return ".webp"
+        return "." + self.value
 
 
 class CuttingGuide(str, Enum):

@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
 from freeda.metadata import copy_metadata, find_exiftool_path
+from freeda.config import PRINT_OUTPUT_FORMATS, WEB_OUTPUT_FORMATS
 from freeda.models import OutputFormat, PrintRenderOptions, WebRenderOptions
 from freeda.render import render_web, save_render
 from freeda.print_render import render_print
@@ -87,10 +88,10 @@ class RealMetadataTests(unittest.TestCase):
             root=Path(folder)
             source=self.source(root)
             original=source.read_bytes()
-            for format in OutputFormat:
+            for format in WEB_OUTPUT_FORMATS.values():
                 options=WebRenderOptions(target_long_edge=900,output_format=format,outer_radius_percent=3)
                 rendered=render_web(Image.open(source),options)
-                target=root/('web.'+('jpg' if format==OutputFormat.JPEG else 'png'))
+                target=root/('web'+format.suffix)
                 result=save_render(rendered,target,format,metadata_source=source)
                 self.assertTrue(result.success,result.message)
                 meta=self.read(target)
@@ -104,7 +105,7 @@ class RealMetadataTests(unittest.TestCase):
                 self.assertFalse(any(key.endswith(':Orientation') or key.endswith(':ThumbnailImage') or key.startswith('MPF:') for key in meta))
                 with Image.open(target) as exported:
                     self.assertEqual(exported.size,rendered.size)
-                    if format==OutputFormat.PNG:
+                    if format!=OutputFormat.JPEG:
                         self.assertEqual(exported.getpixel((0,0))[3],0)
             self.assertEqual(source.read_bytes(),original)
             self.assertFalse(list(root.glob('*_original')))
@@ -114,10 +115,10 @@ class RealMetadataTests(unittest.TestCase):
             root=Path(folder)
             source=self.source(root)
             for dpi in (240,450):
-                for format in OutputFormat:
+                for format in PRINT_OUTPUT_FORMATS.values():
                     options=PrintRenderOptions(dpi=dpi,width_mm=100,height_mm=60,bleed_mm=2.5)
                     rendered=render_print(Image.open(source),options)
-                    target=root/(f'print-{dpi}.'+('jpg' if format==OutputFormat.JPEG else 'png'))
+                    target=root/(f'print-{dpi}'+format.suffix)
                     result=save_render(rendered,target,format,dpi=dpi,metadata_source=source)
                     self.assertTrue(result.success,result.message)
                     meta=self.read(target)

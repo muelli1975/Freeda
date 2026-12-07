@@ -118,8 +118,8 @@ def anaglyph_crop_preview(source, request):
 
 
 def preview_export_image(image, options):
-    """Match JPEG's opaque outer corners without flattening PNG previews."""
-    if options.output_format == OutputFormat.PNG:
+    """Match JPEG's opaque outer corners and preserve transparency for other formats."""
+    if options.output_format != OutputFormat.JPEG:
         return image
     from .render import flatten_for_jpeg
     return flatten_for_jpeg(image, "#ffffff" if isinstance(options, PrintRenderOptions) else "#000000")

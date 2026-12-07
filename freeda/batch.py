@@ -96,7 +96,7 @@ def render_web_batch(
         raise ValueError("Für jedes Eingabebild wird genau ein Ausgabeziel benötigt.")
     for index, item in enumerate(item_list, 1):
         current = replace(options, caption=item.source.stem if caption_from_filename else options.caption)
-        suffix = ".png" if current.output_format.value == "png" else ".jpg"
+        suffix = current.output_format.suffix
         target = targets[index-1] if targets is not None else Path(output_root)/item.relative_path.with_suffix(suffix)
         if target.exists() and not overwrite:
             continue

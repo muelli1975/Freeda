@@ -410,7 +410,8 @@ def save_render(
     import os
     import tempfile
     from .jobs import check_cancel
-    path = Path(path).with_suffix(".png" if output_format == OutputFormat.PNG else ".jpg")
+    output_format = OutputFormat(output_format)
+    path = Path(path).with_suffix(output_format.suffix)
     if metadata_source is not None and path.resolve() == Path(metadata_source).resolve():
         raise ValueError("Originaldatei darf nicht verändert werden.")
     check_cancel(cancel)
@@ -422,6 +423,12 @@ def save_render(
         kwargs = {"dpi": (dpi, dpi)} if dpi else {}
         if output_format == OutputFormat.PNG:
             image.save(temporary, format="PNG", optimize=True, **kwargs)
+        elif output_format == OutputFormat.AVIF:
+            image.save(temporary, format="AVIF", quality=60, subsampling="4:4:4", speed=6, codec="aom")
+        elif output_format == OutputFormat.WEBP_STANDARD:
+            image.save(temporary, format="WEBP", quality=75, method=4, alpha_quality=100)
+        elif output_format == OutputFormat.WEBP_LOSSLESS:
+            image.save(temporary, format="WEBP", lossless=True, method=6, exact=True)
         else:
             # 4:4:4 = subsampling 0. JPEG cannot carry transparency.
             image = flatten_for_jpeg(image, background_color)

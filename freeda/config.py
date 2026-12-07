@@ -2,12 +2,19 @@ from __future__ import annotations
 
 APP_NAME = "Freeda"
 from . import __version__
+from .models import OutputFormat
 
 APP_VERSION = __version__
 
 WEB_SIZE_PRESETS = ("Original", "1280", "1600", "1920", "2048", "3840", "Benutzerdefiniert")
 LAYOUTS = ("Parallelblick + Kreuzblick", "Parallelblick", "Kreuzblick", "L–R–L")
-OUTPUT_FORMATS = ("JPEG", "PNG")
+PRINT_OUTPUT_FORMATS = {"JPEG": OutputFormat.JPEG, "PNG": OutputFormat.PNG}
+WEB_OUTPUT_FORMATS = {
+    **PRINT_OUTPUT_FORMATS,
+    "AVIF": OutputFormat.AVIF,
+    "WebP Standard": OutputFormat.WEBP_STANDARD,
+    "WebP verlustfrei": OutputFormat.WEBP_LOSSLESS,
+}
 
 DEFAULT_FRAME_PERCENT = 4.0
 DEFAULT_FRAME_COLOR = "#111111"

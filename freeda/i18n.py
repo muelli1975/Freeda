@@ -157,7 +157,7 @@ EN = {
     "Unterordner im Programmordner verwenden": "Use subfolder in program folder",
     "Eigener Ausgabeordner": "Custom output folder",
     "Auswählen": "Choose",
-    "PNG (mit Transparenz)": "PNG (with transparency)",
+    "WebP verlustfrei": "WebP lossless",
     "Bitte einen Ausgabeordner auswählen.": "Please choose an output folder.",
     "Input": "Input",
     "Ausgabeziel": "Output destination",
