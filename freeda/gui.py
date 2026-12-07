@@ -605,16 +605,19 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.sidebar_container = ctk.CTkFrame(self, width=SIDEBAR_WIDTH + 24, fg_color=BG_SOFT, corner_radius=0)
         self.sidebar_container.grid_propagate(False)
         self.sidebar_container.grid(row=0, column=0, sticky="nsew")
-        self.sidebar_container.grid_rowconfigure(0, weight=1)
+        self.sidebar_container.grid_rowconfigure(1, weight=1)
         self.sidebar_container.grid_columnconfigure(0, weight=1)
+        self.sidebar_header = ctk.CTkFrame(self.sidebar_container, fg_color=BG_SOFT, corner_radius=0)
+        self.sidebar_header.grid(row=0, column=0, sticky="ew")
+        self.sidebar_header.grid_columnconfigure(0, weight=1)
         self.footer = ctk.CTkFrame(self.sidebar_container, fg_color=BG_SOFT, corner_radius=0)
-        self.footer.grid(row=1, column=0, sticky="ew")
+        self.footer.grid(row=2, column=0, sticky="ew")
         self.footer.grid_columnconfigure(0, weight=1)
         self.sidebar = ctk.CTkScrollableFrame(
             self.sidebar_container, width=SIDEBAR_WIDTH, fg_color=BG_SOFT, corner_radius=0,
             scrollbar_button_color=BORDER, scrollbar_button_hover_color=PANEL_HOVER,
         )
-        self.sidebar.grid(row=0, column=0, sticky="nsew")
+        self.sidebar.grid(row=1, column=0, sticky="nsew")
         self.sidebar.grid_columnconfigure(0, weight=1)
 
         self.preview_panel = ctk.CTkFrame(
@@ -948,33 +951,39 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             border_color=START_DISABLED_BORDER,
         )
 
+    def _sidebar_separator(self, parent, row):
+        # A native frame keeps the 1 px rule visible under Tk scaling.
+        separator = tk.Frame(parent, height=1, bg=BORDER, bd=0, highlightthickness=0)
+        separator.grid(row=row, column=0, columnspan=2, sticky="ew", padx=20)
+        separator.grid_propagate(False)
+        return separator
+
     def _build_sidebar(self) -> None:
-        row = 0
         ctk.CTkLabel(
-            self.sidebar,
+            self.sidebar_header,
             text="Freeda",
             anchor="w",
             text_color=GOLD_LIGHT,
-            font=(FONT_FAMILY, 27, "bold"),
-        ).grid(row=row, column=0, sticky="ew", padx=20, pady=(20, 0))
-        row += 1
+            font=(FONT_FAMILY, 26, "bold"),
+        ).grid(row=0, column=0, sticky="ew", padx=(20, 8), pady=(20, 2))
         ctk.CTkLabel(
-            self.sidebar,
+            self.sidebar_header,
             text="Freeview Stereo für Web und Print",
             anchor="w",
             text_color=TEXT_MUTED,
-            font=(FONT_FAMILY, 12),
-        ).grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 18))
-        row += 1
-
-        self._label(self.sidebar, "Sprache / Language").grid(row=row, column=0, sticky="ew", padx=20)
-        row += 1
+            font=(FONT_FAMILY, 14),
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=20, pady=(0, 14))
         self.language_var = tk.StringVar(value="English" if self.language == "en" else "Deutsch")
-        self._option(self.sidebar, self.language_var, ("Deutsch", "English"), self._language_changed).grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(4, 12))
-        row += 1
+        self.language_menu = self._option(self.sidebar_header, self.language_var, ("Deutsch", "English"),
+                                          self._language_changed)
+        self.language_menu.configure(width=92)
+        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(20, 2))
+        self.header_separator = self._sidebar_separator(self.sidebar_header, 2)
 
-        self._label(self.sidebar, "Eigene Presets", section=True).grid(row=row, column=0, sticky="ew", padx=20)
+        row = 0
+
+        self._label(self.sidebar, "Eigene Presets", section=True).grid(
+            row=row, column=0, sticky="ew", padx=20, pady=(12, 0))
         row += 1
         self.preset_var = tk.StringVar(value="—")
         self.preset_menu = ctk.CTkOptionMenu(self.sidebar, variable=self.preset_var,
@@ -1359,8 +1368,9 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.output_status.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 14))
         row += 1
 
+        self.status_separator = self._sidebar_separator(self.footer, 0)
         nav = ctk.CTkFrame(self.footer, fg_color="transparent")
-        nav.grid(row=0, column=0, sticky="ew", padx=20, pady=(10, 8))
+        nav.grid(row=1, column=0, sticky="ew", padx=20, pady=(10, 8))
         nav.grid_columnconfigure((0, 1), weight=1)
         self.previous_button = self._button(nav, "◀ Vorheriges", lambda: self.navigate(-1))
         self.previous_button.grid(row=0, column=0, sticky="ew", padx=(0, 4))
@@ -1368,8 +1378,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.next_button.grid(row=0, column=1, sticky="ew", padx=(4, 0))
         self.navigation_status = self._label(self.footer, "")
         self.navigation_status.configure(wraplength=SIDEBAR_WIDTH - 40, justify="left", width=SIDEBAR_WIDTH - 40)
-        self.navigation_status.grid(row=1, column=0, sticky="ew", padx=20)
-        row = 2
+        self.navigation_status.grid(row=2, column=0, sticky="ew", padx=20)
+        row = 3
         self.start_button = self._button(self.footer, "Bild exportieren", self.start_batch, primary=True)
         self.start_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
         row += 1
