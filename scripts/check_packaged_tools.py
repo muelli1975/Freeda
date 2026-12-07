@@ -17,7 +17,7 @@ with patch('sys.frozen',True,create=True), patch('sys.executable',str(args.execu
     if tool is None or tool.parent.resolve()!=tools:
         raise RuntimeError('Packaged ExifTool not found beside executable.')
     version=subprocess.run([str(tool),'-ver'],capture_output=True,text=True,check=True).stdout.strip()
-    if version!='13.59':
+    if version!='13.66':
         raise RuntimeError('Packaged ExifTool version differs.')
     with tempfile.TemporaryDirectory() as folder:
         source=Path(folder)/'source.jpg'

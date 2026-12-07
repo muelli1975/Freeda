@@ -8,11 +8,11 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-VERSION = "13.59"
+VERSION = "13.66"
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVES = {
-    "windows": (f"exiftool-{VERSION}_64.zip", "44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec"),
-    "unix": (f"Image-ExifTool-{VERSION}.tar.gz", "668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a"),
+    "windows": (f"exiftool-{VERSION}_64.zip", "b9c8cefa6884698f645bca9f676596c9f06840b25261f43f32dd2b823856788c"),
+    "unix": (f"Image-ExifTool-{VERSION}.tar.gz", "be9c8de50a16c122b19737d3793db9c4b8846aaaa6443f75ad358e3b405e3acc"),
 }
 
 

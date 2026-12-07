@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory() as directory:
             secondary = app.previous_button
             set_busy = app._set_busy
         try:
-            assert app.title() == app_name + (" 1.0" if app_name == "AnaChroma" else " 1.2")
+            assert app.title() == app_name + (" 1.0" if app_name == "AnaChroma" else " 1.3")
             for scale in (1., 1.5):
                 ctk.set_widget_scaling(scale)
                 ctk.set_window_scaling(scale)
