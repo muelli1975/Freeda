@@ -38,7 +38,7 @@ from .config import (
 from .fonts import available_fonts
 from .presets import ROUNDED_RECTANGLE, migrate_contour
 from .i18n import translate
-from .models import DEFAULT_LOGO_HEIGHT_PERCENT, BatchItem, CaptionMode, Crop, CuttingGuide, EyeShape, LayoutMode, PrintMargins, PrintRenderOptions, WebRenderOptions
+from .models import DEFAULT_LOGO_HEIGHT_PERCENT, BatchItem, CaptionMode, Crop, CuttingGuide, EyeShape, LayoutMode, OutputFormat, PrintMargins, PrintRenderOptions, WebRenderOptions
 from .logos import import_logo, resolve_logo, load_logo
 from .print_layout import print_layout
 from .notifications import play_ready_sound
@@ -2081,6 +2081,12 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             return self.print_export_format_var
         return self.web_export_format_var
 
+    def _output_format(self, mode=None) -> OutputFormat:
+        mode = self.mode_var.get() if mode is None else mode
+        if mode == "Print":
+            return PRINT_OUTPUT_FORMATS[self.print_export_format_var.get()]
+        return WEB_OUTPUT_FORMATS[self.web_export_format_var.get()]
+
     def _web_options(self, *, allow_pending_logo=False) -> WebRenderOptions:
         size = self.size_var.get()
         if size == "Original":
@@ -2110,7 +2116,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             caption="" if self._logo_pending() else self.caption_var.get(),
             font_family=self.font_var.get(),
             caption_size_percent=float(self.caption_size_var.get()),
-            output_format=WEB_OUTPUT_FORMATS[self.web_export_format_var.get()],
+            output_format=self._output_format("Web"),
             eye_shape=_EYE_SHAPES[self.eye_shape_var.get()],
             arch_height_percent=self._arch_height(),
             **self._logo_options(allow_pending=allow_pending_logo),
@@ -2245,7 +2251,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             caption_size_percent=float(self.caption_size_var.get()),
             inner_radius_percent=self._image_radius(),
             bottom_radius_percent=self._bottom_radius(),
-            output_format=PRINT_OUTPUT_FORMATS[self.print_export_format_var.get()],
+            output_format=self._output_format("Print"),
             cutting_guide=_CUTTING_GUIDES[self.cutting_var.get()],
             outer_radius_percent=self._radius(self.outer_radius_var),
             crop=self._current_crop("Print"),

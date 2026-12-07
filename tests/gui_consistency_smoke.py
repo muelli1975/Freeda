@@ -112,17 +112,28 @@ with tempfile.TemporaryDirectory() as tmp:
         assert app.custom_output_label.cget("text") == "Custom output folder"
         assert app.choose_output_button.cget("text") == "Choose"
         assert app.tr("Horizontal: 50 %") == "Horizontal position: 50 %"
-        # Display labels change, while old saved PNG preset values still export PNG.
+        # Format names match the other tools, and old saved PNG presets still work.
         app.format_var.set("PNG")
         assert app._output_format() == OutputFormat.PNG
         menu, _, display, _ = next(entry for entry in app._localized_options if entry[1] is app.format_var)
-        assert display.get() == "PNG (with transparency)"
+        assert display.get() == "PNG"
+        assert "WebP lossless" in menu.cget("values")
         app._language_changed("Deutsch")
-        assert display.get() == "PNG (mit Transparenz)"
+        assert display.get() == "PNG"
+        assert "WebP verlustfrei" in menu.cget("values")
         menu.cget("command")("JPEG")
         assert app._output_format() == OutputFormat.JPEG
-        menu.cget("command")("PNG (mit Transparenz)")
+        menu.cget("command")("PNG")
         assert app.format_var.get() == "PNG" and app._output_format() == OutputFormat.PNG
+        menu.cget("command")("WebP Standard")
+        assert app._output_format() == OutputFormat.WEBP_STANDARD
+        app.mode_selector.set("Print")
+        app._mode_changed("Print")
+        assert app.print_export_format_menu.cget("values") == ["JPEG", "PNG"]
+        assert app._output_format() == OutputFormat.JPEG
+        app.mode_selector.set("Web")
+        app._mode_changed("Web")
+        assert app._output_format() == OutputFormat.WEBP_STANDARD
     finally:
         app.destroy()
 
