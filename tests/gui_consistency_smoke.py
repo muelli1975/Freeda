@@ -130,7 +130,7 @@ with tempfile.TemporaryDirectory() as tmp:
         app.mode_selector.set("Print")
         app._mode_changed("Print")
         assert app.print_export_format_menu.cget("values") == ["JPEG", "PNG"]
-        assert app._output_format() == OutputFormat.JPEG
+        assert app._output_format() == OutputFormat.PNG
         app.mode_selector.set("Web")
         app._mode_changed("Web")
         assert app._output_format() == OutputFormat.WEBP_STANDARD
