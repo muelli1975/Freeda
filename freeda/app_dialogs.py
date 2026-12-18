@@ -1,0 +1,114 @@
+"""Small application dialogs with explicit actions and native modal keyboard handling."""
+import tkinter as tk
+from tkinter import font, simpledialog, ttk
+
+PANEL = '#202020'
+SURFACE = '#181818'
+TEXT = '#f2f2f2'
+GOLD = '#c6a95e'
+
+
+class ActionDialog(simpledialog.Dialog):
+    def __init__(self, parent, title, message, action, cancel=None, *, entry=False, symbol=''):
+        self.message = message
+        self.action_text = action
+        self.cancel_text = cancel
+        self.has_entry = entry
+        self.symbol = symbol
+        self.entry = None
+        previous = parent.grab_current() if parent is not None else None
+        try:
+            super().__init__(parent, title)
+        finally:
+            if previous is not None and previous.winfo_exists() and not previous.grab_current():
+                previous.grab_set()
+
+    def body(self, master):
+        self.configure(background=PANEL)
+        master.configure(background=PANEL)
+        self.resizable(False, False)
+        width = min(self.winfo_pixels('300p'), self.winfo_screenwidth() - 70)
+        if self.symbol:
+            tk.Label(master, text=self.symbol, background=PANEL, foreground=GOLD).pack(anchor='w', padx=12, pady=(8, 0))
+        label = tk.Label(master, text=self.message, justify='left', anchor='w', wraplength=width,
+                         background=PANEL, foreground=TEXT)
+        label.pack(fill='x', padx=12, pady=(12, 4))
+        if label.winfo_reqheight() > self.winfo_screenheight() // 2:
+            label.destroy()
+            area = tk.Frame(master, background=PANEL)
+            area.pack(fill='both', padx=12, pady=(12, 4))
+            line = font.nametofont('TkDefaultFont').metrics('linespace')
+            view = tk.Text(area, wrap='word', width=max(25, width // font.nametofont('TkDefaultFont').measure('0')),
+                           height=max(4, self.winfo_screenheight() // (2 * line)), font='TkDefaultFont',
+                           background=PANEL, foreground=TEXT, relief='flat')
+            bar = tk.Scrollbar(area, command=view.yview)
+            view.configure(yscrollcommand=bar.set)
+            bar.pack(side='right', fill='y')
+            view.pack(side='left', fill='both', expand=True)
+            view.insert('1.0', self.message)
+            view.configure(state='disabled')
+        if self.has_entry:
+            self.entry = tk.Entry(master, background=SURFACE, foreground=TEXT, insertbackground=TEXT,
+                                  highlightbackground='#333333', highlightcolor=GOLD, highlightthickness=1,
+                                  relief='flat', font='TkDefaultFont')
+            self.entry.pack(fill='x', padx=12, pady=(6, 4), ipady=3)
+            return self.entry
+
+    def buttonbox(self):
+        actions = tk.Frame(self, background=PANEL)
+        actions.pack(anchor='e', padx=17, pady=(4, 14))
+        options = dict(background=SURFACE, foreground=TEXT, activebackground='#282828',
+                       activeforeground=TEXT, highlightcolor=GOLD, highlightbackground=PANEL,
+                       highlightthickness=1, padx=9, pady=3, relief='flat', takefocus=True)
+        constructor = tk.Button
+        if ttk.Style(self).theme_use() == 'clam':
+            constructor = ttk.Button
+            options = {}
+        if self.cancel_text:
+            cancel = constructor(actions, name='cancel', text=self.cancel_text, command=self.cancel, **options)
+            cancel.pack(side='left', padx=(0, 8))
+        accept = constructor(actions, name='accept', text=self.action_text, command=self.ok, **options)
+        accept.pack(side='left')
+        if not self.has_entry:
+            self.initial_focus = cancel if self.cancel_text else accept
+        self.bind('<Escape>', self.cancel)
+        for key in ('<Return>', '<KP_Enter>'):
+            self.bind(key, self.activate)
+
+    def activate(self, event):
+        if isinstance(event.widget, (tk.Button, ttk.Button)):
+            event.widget.invoke()
+        elif self.has_entry or not self.cancel_text:
+            self.ok()
+        else:
+            self.cancel()
+        return 'break'
+
+    def apply(self):
+        self.result = self.entry.get() if self.has_entry else True
+
+
+def askyesno(title, message, *, parent, language, action):
+    english = language == 'en'
+    return bool(ActionDialog(parent, title, message, action[english], 'Cancel' if english else 'Abbrechen').result)
+
+
+def askstring(title, message, *, parent, language):
+    english = language == 'en'
+    return ActionDialog(parent, title, message, 'Save' if english else 'Speichern',
+                        'Cancel' if english else 'Abbrechen', entry=True).result
+
+
+def showinfo(title, message, *, parent=None):
+    ActionDialog(parent or tk._default_root, title, message, 'OK')
+    return 'ok'
+
+
+def showwarning(title, message, *, parent=None):
+    ActionDialog(parent or tk._default_root, title, message, 'OK', symbol='⚠')
+    return 'ok'
+
+
+def showerror(title, message, *, parent=None):
+    ActionDialog(parent or tk._default_root, title, message, 'OK', symbol='✕')
+    return 'ok'

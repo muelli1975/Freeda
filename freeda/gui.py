@@ -7,7 +7,8 @@ import math
 import tkinter as tk
 from dataclasses import replace
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from freeda import app_dialogs as messagebox
 
 import customtkinter as ctk
 from PIL import Image, ImageTk, ImageDraw
