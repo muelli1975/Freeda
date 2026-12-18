@@ -1,13 +1,9 @@
-# Freeda 1.3
-
-- Web export adds AVIF, WebP Standard and WebP lossless.
-- The sidebar keeps the heading and processing controls visible while scrolling through settings.
-- Updated the bundled Pillow and ExifTool components.
-- Portable packages for Windows x64, Linux x64, macOS Apple Silicon and macOS Intel.
-
 ## Deutsch
 
-- Der Web-Export bietet AVIF, WebP Standard und WebP verlustfrei.
-- Beim Scrollen durch die Einstellungen bleiben Programmkopf und Verarbeitungsaktionen sichtbar.
-- Die mitgelieferten Komponenten Pillow und ExifTool wurden aktualisiert.
-- Portable Pakete für Windows x64, Linux x64, macOS Apple Silicon und macOS Intel.
+- **Neue Formate für den Web-Export.** Für Web-Bilder stehen zusätzlich AVIF, WebP und verlustfreies WebP zur Wahl.
+- **Bedienung bei vielen Einstellungen.** Die Verarbeitungsschaltflächen bleiben beim Scrollen erreichbar. Meldungen und Eingabedialoge verwenden das dunkle Programmlayout.
+
+## English
+
+- **More formats for web export.** Web images can now be saved as AVIF, WebP or lossless WebP.
+- **Keep export controls in reach.** Processing buttons stay visible while scrolling through settings. Messages and input dialogs now match the dark interface.
