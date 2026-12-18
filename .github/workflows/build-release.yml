@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.10'
+      - name: Check dark modal dialogs on Windows
+        if: runner.os == 'Windows'
+        run: python tests/test_app_dialogs.py
       - name: Build and test Windows release
         shell: pwsh
         run: .\build_windows.ps1
@@ -144,9 +147,9 @@ jobs:
           gh release upload "$tag" artifacts/* --clobber
           gh release edit "$tag" --draft=false --latest
 
-  publish-title-bar-update:
+  publish-dialog-update:
     needs: [windows, unix]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Refresh Freeda 1.2 title bars'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Refresh Freeda 1.3 application dialogs'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -157,10 +160,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          pattern: Freeda_1.2_*
+          pattern: Freeda_1.3_*
           path: release-files
           merge-multiple: true
-      - name: Update the existing release with the checked Windows and macOS packages
+      - name: Update the release with the verified platform packages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_title_bar_update.py --root release-files --config .github/title-bar-update.json
+        run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json

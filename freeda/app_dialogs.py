@@ -1,6 +1,7 @@
 """Small application dialogs with explicit actions and native modal keyboard handling."""
 import tkinter as tk
 from tkinter import font, simpledialog, ttk
+from .titlebar import restyle_tk_titlebar
 
 PANEL = '#202020'
 SURFACE = '#181818'
@@ -25,9 +26,29 @@ class ActionDialog(simpledialog.Dialog):
 
     def body(self, master):
         self.configure(background=PANEL)
+        self.bind('<Map>', lambda event: restyle_tk_titlebar(self) if event.widget is self else None)
         master.configure(background=PANEL)
         self.resizable(False, False)
         width = min(self.winfo_pixels('300p'), self.winfo_screenwidth() - 70)
+        style = ttk.Style(self)
+        # Native themes can ignore widget colors. Use clam elements only for
+        # these dialog controls, preserving the theme of the owner window.
+        for element, source in [('Dialog.border', 'Button.border'),
+                                ('Dialog.trough', 'Vertical.Scrollbar.trough'),
+                                ('Dialog.thumb', 'Vertical.Scrollbar.thumb')]:
+            if element not in style.element_names():
+                style.element_create(element, 'from', 'clam', source)
+        style.layout('Dialog.TButton', [('Dialog.border', {'sticky': 'nswe', 'children': [
+            ('Button.padding', {'sticky': 'nswe', 'children': [('Button.label', {'sticky': 'nswe'})]})]})])
+        style.configure('Dialog.TButton', background=SURFACE, foreground=TEXT, padding=(9, 5),
+                        bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
+        style.map('Dialog.TButton', background=[('active', '#282828')],
+                  bordercolor=[('focus', GOLD), ('active', GOLD)])
+        style.layout('Dialog.Vertical.TScrollbar', [('Dialog.trough', {'sticky': 'ns', 'children': [
+            ('Dialog.thumb', {'expand': True, 'sticky': 'nswe'})]})])
+        style.configure('Dialog.Vertical.TScrollbar', troughcolor=SURFACE, background='#555555',
+                        bordercolor=PANEL, lightcolor='#555555', darkcolor='#555555',
+                        arrowcolor=TEXT, gripcount=0)
         if self.symbol:
             tk.Label(master, text=self.symbol, background=PANEL, foreground=GOLD).pack(anchor='w', padx=12, pady=(8, 0))
         label = tk.Label(master, text=self.message, justify='left', anchor='w', wraplength=width,
@@ -37,11 +58,11 @@ class ActionDialog(simpledialog.Dialog):
             label.destroy()
             area = tk.Frame(master, background=PANEL)
             area.pack(fill='both', padx=12, pady=(12, 4))
-            line = font.nametofont('TkDefaultFont').metrics('linespace')
-            view = tk.Text(area, wrap='word', width=max(25, width // font.nametofont('TkDefaultFont').measure('0')),
+            line = font.nametofont('TkDefaultFont', root=self).metrics('linespace')
+            view = tk.Text(area, wrap='word', width=max(25, width // font.nametofont('TkDefaultFont', root=self).measure('0')),
                            height=max(4, self.winfo_screenheight() // (2 * line)), font='TkDefaultFont',
                            background=PANEL, foreground=TEXT, relief='flat')
-            bar = tk.Scrollbar(area, command=view.yview)
+            bar = ttk.Scrollbar(area, command=view.yview, style='Dialog.Vertical.TScrollbar')
             view.configure(yscrollcommand=bar.set)
             bar.pack(side='right', fill='y')
             view.pack(side='left', fill='both', expand=True)
@@ -57,18 +78,14 @@ class ActionDialog(simpledialog.Dialog):
     def buttonbox(self):
         actions = tk.Frame(self, background=PANEL)
         actions.pack(anchor='e', padx=17, pady=(4, 14))
-        options = dict(background=SURFACE, foreground=TEXT, activebackground='#282828',
-                       activeforeground=TEXT, highlightcolor=GOLD, highlightbackground=PANEL,
-                       highlightthickness=1, padx=9, pady=3, relief='flat', takefocus=True)
-        constructor = tk.Button
-        if ttk.Style(self).theme_use() == 'clam':
-            constructor = ttk.Button
-            options = {}
         if self.cancel_text:
-            cancel = constructor(actions, name='cancel', text=self.cancel_text, command=self.cancel, **options)
+            cancel = ttk.Button(actions, name='cancel', text=self.cancel_text, command=self.cancel, style='Dialog.TButton')
             cancel.pack(side='left', padx=(0, 8))
-        accept = constructor(actions, name='accept', text=self.action_text, command=self.ok, **options)
+        accept = ttk.Button(actions, name='accept', text=self.action_text, command=self.ok, style='Dialog.TButton')
         accept.pack(side='left')
+        for button in actions.winfo_children():
+            for key in ('<Return>', '<KP_Enter>'):
+                button.bind(key, self.activate)
         if not self.has_entry:
             self.initial_focus = cancel if self.cancel_text else accept
         self.bind('<Escape>', self.cancel)
