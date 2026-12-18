@@ -27,7 +27,7 @@ def crop_for_aspect(
     position_x: float = 0.5,
     position_y: float = 0.5,
 ) -> Crop:
-    """Create a linked normalized crop for one eye at a fixed output aspect."""
+    """Create a linked normalized crop for one view at a fixed output aspect."""
     width, height = image_size
     if width < 1 or height < 1 or target_aspect <= 0:
         return Crop()

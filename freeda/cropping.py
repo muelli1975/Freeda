@@ -1,4 +1,4 @@
-"""Linked stereo crops and validated per-eye aspect ratios."""
+"""Linked stereo crops and validated per-view aspect ratios."""
 import math
 from .models import Crop
 

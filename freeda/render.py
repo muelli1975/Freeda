@@ -68,7 +68,7 @@ def _draw_centered(draw: ImageDraw.ImageDraw, text: str, center_x: int, y: int, 
 
 
 def _fit_lrl_caption(text, font, family, width, *, shrink=True):
-    """Keep stereo-identical LRL captions in one eye-wide line."""
+    """Keep stereo-identical LRL captions in one line the width of one view."""
     text = " ".join(text.split())
     if not text:
         return text, font
@@ -205,7 +205,7 @@ class WebGeometry:
 
 
 def web_geometry(eye_size, options):
-    """Measure before resampling the eyes; the final long edge is exact."""
+    """Measure before resampling the views; the final long edge is exact."""
     count = 3 if options.layout == LayoutMode.LRL else 2
     rows = 2 if options.layout == LayoutMode.BOTH else 1
     has_caption = options.caption_mode == CaptionMode.LOGO or bool(options.caption)

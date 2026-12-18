@@ -37,7 +37,7 @@ Beim ersten Start ist Deutsch eingestellt. Über die Sprachauswahl lässt sich a
 
 ## Unterstützte Eingaben
 
-Freeda öffnet JPEG-, PNG-, TIFF-, BMP- und WebP-Bilder mit zwei gleich großen Ansichten nebeneinander: linkes Auge links, rechtes Auge rechts (`L|R`). Erwartet werden Full-SBS-Bilder, keine horizontal gestauchten Half-SBS-Bilder. Freeda erzeugt keine Stereotiefe und richtet die beiden Ansichten nicht zueinander aus.
+Freeda öffnet JPEG-, PNG-, TIFF-, BMP- und WebP-Bilder mit zwei gleich großen Halbbildern nebeneinander: das linke zuerst, dann das rechte (`L|R`). Erwartet werden Full-SBS-Bilder, keine horizontal gestauchten Half-SBS-Bilder. Freeda erzeugt keine Stereotiefe und richtet die beiden Ansichten nicht zueinander aus.
 
 ## Ansichten
 

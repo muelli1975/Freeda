@@ -29,7 +29,7 @@ All four variants are built from the same verified source snapshot, included in 
 1. Open one full-SBS image, several files or an image folder.
 2. Choose **Web** or **Print** and the viewing layout.
 3. Set the Web long edge or print dimensions, frame colours and captions.
-4. Use **Adjust crop** to position the crop. Web mode also offers a per-eye aspect ratio.
+4. Use **Adjust crop** to position the crop. Web mode also offers a per-view aspect ratio.
 5. Check the preview. Use Previous/Next to inspect other images. The preview area has square corners and uses the available space in both Web and Print.
 6. Start the export. Single-image export processes the displayed image; batch export processes the entire selection.
 
@@ -37,7 +37,7 @@ The first launch uses German. Select English in the language control; Freeda rem
 
 ## Supported inputs
 
-Freeda opens JPEG, PNG, TIFF, BMP and WebP images containing two equal-sized views side by side: left eye on the left, right eye on the right (`L|R`). It expects full-SBS images, not horizontally compressed half-SBS images.
+Freeda opens JPEG, PNG, TIFF, BMP and WebP images containing two equal-sized views side by side, with the left view first (`L|R`). It expects full-SBS images, not horizontally compressed half-SBS images.
 
 ## Viewing layouts
 
@@ -52,11 +52,11 @@ The II/X viewing symbols occupy a frame-width strip. In L–R–L they sit above
 
 **Reset crop** resets the position and zoom of the displayed image while retaining the selected aspect ratio and other images’ crops.
 
-Web sizes set the **long edge in pixels** of the complete finished graphic, including the frame and caption or logo. For example, 2048 sets the width of a landscape graphic or the height of a portrait graphic. Use a preset, a custom size or Original to retain the image resolution. Per-eye aspect ratios can remain original or use a preset or a custom ratio.
+Web sizes set the **long edge in pixels** of the complete finished graphic, including the frame and caption or logo. For example, 2048 sets the width of a landscape graphic or the height of a portrait graphic. Use a preset, a custom size or Original to retain the image resolution. Per-view aspect ratios can remain original or use a preset or a custom ratio.
 
-Print offers preset and custom dimensions, freely entered positive integer dpi and a freely entered decimal **Bleed margin in mm**. Bleed starts at 0 mm; its preview is enabled so an added margin is immediately visible. The print format is filled completely; each eye image’s aspect ratio follows from paper size, layout, frame and captions. Single images export their preview crop directly. Enable **Review crop before export** to open the crop dialog; manual batch cropping remains available. Bleed uses the frame colour. Optional cutting lines and crop marks are grey. The preview fits the available space; its display scale is independent of export dpi.
+Print offers preset and custom dimensions, freely entered positive integer dpi and a freely entered decimal **Bleed margin in mm**. Bleed starts at 0 mm; its preview is enabled so an added margin is immediately visible. The print format is filled completely; each view’s aspect ratio follows from paper size, layout, frame and captions. Single images export their preview crop directly. Enable **Review crop before export** to open the crop dialog; manual batch cropping remains available. Bleed uses the frame colour. Optional cutting lines and crop marks are grey. The preview fits the available space; its display scale is independent of export dpi.
 
-Frame width is adjustable from 0 to 5%, with 4% as the default. Caption font and size are adjustable, with 4% as the default. The font chooser previews the entered caption and truncates long samples with an ellipsis without changing the caption. The caption font selection applies only to captions; II/X symbols retain the standard font. Both percentages refer to the width of one eye image and work the same way in Web and Print. Caption padding is based on the font size: approximately 0.4 times above and 0.6 times below, with extra leading only between lines.
+Frame width is adjustable from 0 to 5%, with 4% as the default. Caption font and size are adjustable, with 4% as the default. The font chooser previews the entered caption and truncates long samples with an ellipsis without changing the caption. The caption font selection applies only to captions; II/X symbols retain the standard font. Both percentages refer to the width of one view and work the same way in Web and Print. Caption padding is based on the font size: approximately 0.4 times above and 0.6 times below, with extra leading only between lines.
 
 **Image shape** offers two options: **Rectangle / rounded corners** and **Classic arch**. For Rectangle / rounded corners, **Top radius** and **Bottom radius** independently control the upper and lower pairs of image corners. A value of 0 keeps those corners rectangular; equal values round all corners equally. Both radii refer to view width. Classic arch instead shows arch height, also as a percentage of view width. Switching retains hidden radius values, which do not affect the arch. All shapes work in Web, Print and crop previews. Existing presets retain their previous appearance. Contour controls use sliders with the current value in the label, matching the frame and caption controls. Usual ranges are 0–25% for image radii, 0–5% for the outer radius and 0–50% for arch height; steps are 0.5%, 0.1% and 0.5% respectively. Ranges respect the current geometry and extend for larger stored values where possible; synchronizing a slider never changes an existing preset value.
 
