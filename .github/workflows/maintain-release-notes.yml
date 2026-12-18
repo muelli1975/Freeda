@@ -13,17 +13,19 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
       - name: Update only the approved release descriptions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python - <<'PY'
           import hashlib, json, os
-          from pathlib import Path
-          import urllib.request
-          plan = json.loads(Path('.github/release-notes.json').read_text())
+          import base64, urllib.request
           repo = os.environ['GITHUB_REPOSITORY']
+          revision = os.environ['GITHUB_SHA']
+          plan_url = f'https://api.github.com/repos/{repo}/contents/.github/release-notes.json?ref={revision}'
+          request = urllib.request.Request(plan_url, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN']})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              plan = json.loads(base64.b64decode(json.load(response)['content']))
           assert repo == plan['repository']
           def api(release_id, body=None):
               request = urllib.request.Request(
