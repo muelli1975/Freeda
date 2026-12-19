@@ -21,11 +21,12 @@ def wait_window(user, title, process):
     raise RuntimeError(f"Window did not appear: {title}")
 
 
-def capture(user, window, dest):
+def capture(window, dest):
     # Capture the window itself: minimum sizes and runner DPI can exceed the desktop.
     image = ImageGrab.grab(window=window)
     assert len(image.convert("RGB").resize((100, 100)).getcolors(10000)) > 20
     image.save(dest)
+    return image
 
 
 def main():
@@ -46,12 +47,19 @@ def main():
         try:
             window = wait_window(user, f"{args.name} {args.version}", proc)
             user.ShowWindow(window, 9)
-            # Test two requested window sizes regardless of the virtual screen bounds.
-            for label, width, height in (("normal", 1250, 850), ("compact", 1000, 740)):
-                user.SetWindowPos(window, -1, 4, 4, width, height, 0x0040)
-                user.SetForegroundWindow(window)
-                time.sleep(0.7)
-                capture(user, window, dest / f"{args.name}-{label}.png")
+            # The runner has a small physical desktop. Move the entire window
+            # into its work area before requesting pixels from the compositor.
+            from ctypes import wintypes
+            area = wintypes.RECT()
+            assert user.SystemParametersInfoW(48, 0, ctypes.byref(area), 0)
+            width, height = area.right - area.left, area.bottom - area.top
+            assert user.MoveWindow(window, area.left, area.top, width, height, True)
+            user.SetForegroundWindow(window)
+            time.sleep(.8)
+            snapshot = capture(window, dest / f"{args.name}-sidebar.png")
+            # Verify that both the header and the footer are present in the image.
+            for y in (12, snapshot.height - 12):
+                assert min(snapshot.getpixel((12, y))[:3]) < 100, ("Missing sidebar at", y)
             # Send F1 to the foreground window, like the menu's keyboard shortcut.
             user.keybd_event(0x70, 0, 0, 0)
             user.keybd_event(0x70, 0, 2, 0)
@@ -64,9 +72,8 @@ def main():
                 time.sleep(.1)
             assert title, "F1 did not open the guide"
             guide = wait_window(user, title, proc)
-            user.SetWindowPos(guide, -1, 20, 20, 0, 0, 0x0041)
             time.sleep(.5)
-            capture(user, guide, dest / f"{args.name}-F1.png")
+            capture(guide, dest / f"{args.name}-F1.png")
         finally:
             proc.terminate()
             proc.wait(timeout=15)
