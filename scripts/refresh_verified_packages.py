@@ -13,10 +13,6 @@ def gh(*args):
 def api(path):
     return json.loads(gh("api", path))
 
-def digest(path):
-    with path.open("rb") as stream:
-        return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
-
 plan = json.loads(Path("scripts/verified-package-update.json").read_text())
 repo, app, tag = plan["repo"], plan["app"], plan["tag"]
 run = api(f"repos/{repo}/actions/runs/{plan['run']}")
@@ -27,18 +23,13 @@ release = api(f"repos/{repo}/releases/tags/{tag}")
 assert release["id"] == plan["release_id"] and not release["draft"]
 before = {asset["name"]:asset for asset in release["assets"]}
 assert {name:asset["digest"] for name,asset in before.items()} == plan["previous"]
-tag_before = api(f"repos/{repo}/git/ref/tags/{tag}")["object"]["sha"]
 artifacts = Path("verified-packages")
-backup = Path("previous-packages")
 artifacts.mkdir(exist_ok=True)
-backup.mkdir(exist_ok=True)
 for name in plan["packages"]:
     artifact_name = name.removesuffix(".tar.gz").removesuffix(".zip")
     gh("run", "download", str(plan["run"]), "--repo", repo, "--name", artifact_name, "--dir", str(artifacts))
 gui_response = api(f"repos/{repo}/contents/{plan['gui']}?ref={plan['commit']}")
 expected_gui = base64.b64decode(gui_response["content"])
-notes_response = api(f"repos/{repo}/contents/{plan['notes']}?ref={plan['commit']}")
-Path("verified-release-notes.md").write_bytes(base64.b64decode(notes_response["content"]))
 for name in plan["packages"]:
     path = artifacts / name
     if name.endswith(".zip"):
@@ -68,25 +59,20 @@ for name in plan["packages"]:
         print(name, "stable root, exact tested source and build commit verified", flush=True)
     finally:
         archive.close()
-checksums = "".join(digest(artifacts/name).removeprefix("sha256:") + "  " + name + "\n"
-                    for name in sorted(plan["packages"]))
-(artifacts / "SHA256SUMS.txt").write_text(checksums, encoding="ascii")
-for name,asset in before.items():
-    gh("release", "download", tag, "--repo", repo, "--pattern", name, "--dir", str(backup))
-    assert digest(backup/name) == asset["digest"], "Previous package checksum differs"
-expected = {name:digest(artifacts/name) for name in plan["packages"] + ["SHA256SUMS.txt"]}
-updated = []
-try:
-    for name in expected:
-        gh("release", "upload", tag, str(artifacts/name), "--repo", repo, "--clobber")
-        updated.append(name)
-    current = api(f"repos/{repo}/releases/tags/{tag}")
-    actual = {a["name"]:a["digest"] for a in current["assets"]}
-    assert actual == expected, "Published asset digest set differs"
-    assert api(f"repos/{repo}/git/ref/tags/{tag}")["object"]["sha"] == tag_before, "Existing tag changed"
-    gh("release","edit",tag,"--repo",repo,"--notes-file","verified-release-notes.md")
-    print("All published asset checksums verified:", json.dumps(expected), flush=True)
-except Exception:
-    for name in updated:
-        gh("release","upload",tag,str(backup/name),"--repo",repo,"--clobber")
-    raise
+# Use the release publisher that stages and verifies every download before
+# switching the existing public names. It also updates the matching source tag.
+publish_plan = {
+    "repository": repo,
+    "branch": "main",
+    "tag": tag,
+    "release_id": plan["release_id"],
+    "previous_tag": plan["previous_tag"],
+    "assets": plan["previous"],
+    "replace": plan["packages"] + ["SHA256SUMS.txt"],
+    "checksums": "SHA256SUMS.txt",
+    "notes_file": plan["notes"],
+}
+config = Path("verified-publication.json")
+config.write_text(json.dumps(publish_plan), encoding="utf-8")
+subprocess.run(["python", "scripts/publish_title_bar_update.py", "--root", str(artifacts),
+                "--config", str(config)], check=True)

@@ -19,11 +19,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/refresh_verified_packages.py
-      - name: Keep replaced downloads for recovery
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: previous-release-packages
-          path: previous-packages/*
-          retention-days: 14
-          if-no-files-found: warn
