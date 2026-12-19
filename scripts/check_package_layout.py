@@ -1,7 +1,6 @@
 """Open the archived application on Windows and capture its sidebar and F1 guide."""
 import argparse
 import ctypes
-from ctypes import wintypes
 from pathlib import Path
 import subprocess
 import tempfile
@@ -23,12 +22,8 @@ def wait_window(user, title, process):
 
 
 def capture(user, window, dest):
-    rect = wintypes.RECT()
-    assert user.GetWindowRect(window, ctypes.byref(rect))
-    # Keep every requested pixel on the desktop, including the bottom corners.
-    assert 0 <= rect.top < rect.bottom <= user.GetSystemMetrics(1), rect.bottom
-    assert 0 <= rect.left < rect.right <= user.GetSystemMetrics(0), rect.right
-    image = ImageGrab.grab(bbox=(rect.left, rect.top, rect.right, rect.bottom))
+    # Capture the window itself: minimum sizes and runner DPI can exceed the desktop.
+    image = ImageGrab.grab(window=window)
     assert len(image.convert("RGB").resize((100, 100)).getcolors(10000)) > 20
     image.save(dest)
 
@@ -51,10 +46,8 @@ def main():
         try:
             window = wait_window(user, f"{args.name} {args.version}", proc)
             user.ShowWindow(window, 9)
-            # Fit minimum and normal sizes within the Windows runner's physical desktop.
+            # Test two requested window sizes regardless of the virtual screen bounds.
             for label, width, height in (("normal", 1250, 850), ("compact", 1000, 740)):
-                width = min(width, user.GetSystemMetrics(0) - 16)
-                height = min(height, user.GetSystemMetrics(1) - 48)
                 user.SetWindowPos(window, -1, 4, 4, width, height, 0x0040)
                 user.SetForegroundWindow(window)
                 time.sleep(0.7)
