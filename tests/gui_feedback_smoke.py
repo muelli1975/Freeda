@@ -90,10 +90,18 @@ try:
             guide = app.controls_guide
             check_opening(guide, Path(__file__).resolve().parents[1] / "assets/Freeda.ico")
             assert guide.winfo_exists() and app.grab_current() is None
+            expected = "← / → · Bild auf / Bild ab" if language == "Deutsch" else "← / → · Page Up / Page Down"
+            navigation = guide.panels.rows[0][0]
+            assert navigation.cget("text") == expected
+            assert navigation.winfo_width() >= guide.panels.bold.measure(expected)
             for width in (360, 860):
                 guide.geometry(f"{width}x260")
                 app.update()
                 panels = guide.panels
+                lines = navigation.cget("text").splitlines()
+                assert not any(line.strip() in {"ab", "Down"} for line in lines)
+                assert "Bild ab" in navigation.cget("text") or "Page Down" in navigation.cget("text")
+                assert all(panels.bold.measure(line) <= navigation.winfo_width() for line in lines)
                 for key, action in panels.rows:
                     assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
                     assert action.winfo_rootx() + action.winfo_width() <= panels.canvas.winfo_rootx() + panels.canvas.winfo_width()

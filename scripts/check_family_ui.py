@@ -92,6 +92,7 @@ with tempfile.TemporaryDirectory() as directory:
         try:
             assert app.title() == app_name + (" 1.0" if app_name == "AnaChroma" else " 1.3")
             for scale in (1., 1.5):
+                app.tk.call("tk", "scaling", scale * 96 / 72)
                 ctk.set_widget_scaling(scale)
                 ctk.set_window_scaling(scale)
                 for size in ((940,680), (1180,820)) if app_name == "AnaChroma" else ((1000,700),(1280,860)):
@@ -145,6 +146,13 @@ with tempfile.TemporaryDirectory() as directory:
                         guide = app.controls_guide
                         assert guide.title() == ("Tastenkürzel" if language == "Deutsch" else "Keyboard shortcuts")
                         assert app.grab_current() is None
+                        navigation = guide.panels.rows[0][0]
+                        full_key = "← / → · Bild auf / Bild ab" if language == "Deutsch" else "← / → · Page Up / Page Down"
+                        assert navigation.cget("text") == full_key
+                        assert guide.panels.bold.measure(full_key) <= navigation.winfo_width()
+                        x, y = guide.winfo_rootx(), guide.winfo_rooty()
+                        ImageGrab.grab((x, y, x + guide.winfo_width(), y + guide.winfo_height())).save(
+                            screens / f"guide-{language}-{size[0]}-{scale}.png")
                         keys = [key.cget("text") for key, _ in guide.panels.rows]
                         assert ("Bild auf" if language == "Deutsch" else "Page Up") in keys[0]
                         if app_name == "AnaChroma":

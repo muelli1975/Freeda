@@ -23,6 +23,8 @@ class GuidePanels(tk.Frame):
         self.panels = []
         self.headings = []
         self.rows = []
+        self.key_texts = []
+        self.text_font = font.nametofont('TkDefaultFont')
         self.columns = 0
         self.pending_scroll = None
         for sections in groups:
@@ -50,6 +52,7 @@ class GuidePanels(tk.Frame):
                     shortcut.configure(text=key)
                     description.configure(text=action)
                     self.rows.append((shortcut, description))
+                    self.key_texts.append(key)
                     row += 1
         self.canvas.bind('<Configure>', lambda event: self.arrange(event.width, self.winfo_width()))
         self.body.bind('<Configure>', self.schedule_scroll)
@@ -70,14 +73,37 @@ class GuidePanels(tk.Frame):
                 self.body.columnconfigure(col, weight=int(col < columns),
                                           uniform='guide' if col < columns else '')
         width = max(60, (canvas_width - 8 * (columns - 1)) // columns - 20)
-        keys = min(19 * self.unit, int(width * .40))
+        # Leave room for an explanation while giving short key combinations their natural width.
+        key_limit = max(self.unit * 6, width - self.unit * 12 - 9)
+        rendered = [self.shortcut_lines(text, key_limit) for text in self.key_texts]
+        key_width = max((self.bold.measure(line) for text in rendered for line in text.splitlines()), default=0)
         for heading in self.headings:
             heading.configure(wraplength=width - 8)
-        for key, action in self.rows:
-            key.configure(wraplength=max(24, keys - 12))
-            action.configure(wraplength=max(30, width - keys - 5))
+        for (key, action), display in zip(self.rows, rendered):
+            key.configure(text=display)
+            action.configure(wraplength=max(30, width - key_width - 12))
         self.canvas.itemconfigure(self.window_item, width=canvas_width)
         self.schedule_scroll()
+
+    def shortcut_lines(self, text, limit):
+        if self.bold.measure(text) <= limit:
+            return text
+        # Break between alternative shortcuts, never within a key name such as "Bild ab".
+        groups = text.split(' · ')
+        lines = []
+        for index, group in enumerate(groups):
+            suffix = ' ·' if index + 1 < len(groups) else ''
+            if self.bold.measure(group + suffix) <= limit:
+                lines.append(group + suffix)
+            else:
+                lines.append(' /\n'.join(group.split(' / ')) + suffix)
+        return '\n'.join(lines)
+
+    def preferred_width(self):
+        keys = max((self.bold.measure(text) for text in self.key_texts), default=0)
+        actions = max((self.text_font.measure(label.cget('text')) for _, label in self.rows), default=0)
+        # Dialog margin (28), panel padding (20), column gutter (9) and rounding allowance.
+        return keys + actions + 60
 
     def schedule_scroll(self, _event=None):
         if self.pending_scroll is None:
@@ -130,7 +156,7 @@ def show_guide(parent, title, groups):
     dialog.panels = panels
     max_width = max(200, dialog.winfo_screenwidth() - 48)
     max_height = max(150, dialog.winfo_screenheight() - 88)
-    width = min(max_width, (115 if len(groups) > 1 else 67) * panels.unit)
+    width = min(max_width, max((115 if len(groups) > 1 else 67) * panels.unit, panels.preferred_width()))
     panels.arrange(width - 28, width - 28)
     dialog.update_idletasks()
     height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight() + 40)
