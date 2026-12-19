@@ -567,7 +567,13 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         icon = resource_path("assets/Freeda.ico")
         if icon.is_file():
             try:
-                self.iconbitmap(str(icon))
+                if self.tk.call("tk", "windowingsystem") == "win32":
+                    self.iconbitmap(default=str(icon))
+                    self.iconbitmap(str(icon))
+                elif self.tk.call("tk", "windowingsystem") == "x11":
+                    with Image.open(icon) as source:
+                        self._program_icon = ImageTk.PhotoImage(source, master=self)
+                    self.iconphoto(True, self._program_icon)
             except Exception:
                 pass
 
