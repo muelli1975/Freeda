@@ -2,14 +2,14 @@
   "repository": "muelli1975/Freeda",
   "tag": "v1.3",
   "branch": "main",
-  "previous_tag": "1c1469e9c5128292a1f93e4a2fadedd4345321af",
+  "previous_tag": "d669d9209dd7b96cb7d8f9b29d1787eb75b00452",
   "release_id": 472100189,
   "assets": {
-    "Freeda_1.3_Linux_x64.tar.gz": "sha256:1fa5341fe880f033e454cc55762b297ebf4189d8ee14ae12b9a30b391f7c7281",
-    "Freeda_1.3_macOS_AppleSilicon.zip": "sha256:de8a83a87b0422da296f65a6091afb3e8b319afd3ebfe19bf0c2b36e004475bd",
-    "Freeda_1.3_macOS_Intel.zip": "sha256:f81ec3fbc0c04943aca36cdd28cff1cb8db9d8e498d972d79088505316721ee2",
-    "Freeda_1.3_Windows_x64.zip": "sha256:a87d904feebc228148151973ed73ef180cd4650b71adb8dc54a1835a62427628",
-    "SHA256SUMS.txt": "sha256:7ff71bb7e0253da3a42b5eb45991979e27752b2338cdaf458c00863de9c0a26a"
+    "Freeda_1.3_Linux_x64.tar.gz": "sha256:f46f90323a163a0829a1ccb4f5952a38928fc52c651702eb5c85ec9989eeb99a",
+    "Freeda_1.3_macOS_AppleSilicon.zip": "sha256:5a7ab97f883d370de03bf0e587f4588d8f8a3f42eafa9dbbc28dc9f6b437c089",
+    "Freeda_1.3_macOS_Intel.zip": "sha256:f4a239ccb04d954dc15df78fe6f34055862e76b06e6c031f52070ac5e6fa6a34",
+    "Freeda_1.3_Windows_x64.zip": "sha256:40e8a240d3fb8ba83d233f10f43475e58cef25f7a7a4b7c0bc709b3af0f85395",
+    "SHA256SUMS.txt": "sha256:65c3a93e947bf6cb8fb2245125d35ea013c47a4ed50416c661d16d4d740d8e44"
   },
   "replace": [
     "Freeda_1.3_Linux_x64.tar.gz",
@@ -19,5 +19,5 @@
     "SHA256SUMS.txt"
   ],
   "checksums": "SHA256SUMS.txt",
-  "release_note": "Application messages, confirmations and input dialogs use the dark interface in both languages."
+  "release_note": ""
 }
