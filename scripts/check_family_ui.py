@@ -130,12 +130,6 @@ with tempfile.TemporaryDirectory() as directory:
                         assert hint._text_label.winfo_reqwidth() <= hint.winfo_width()-10
                         checkbox = app.output_checkbox
                         assert checkbox._text_label.winfo_reqwidth() + 28 * scale <= checkbox.winfo_width(), "Output option text clipped"
-                        with patch.object(gui.messagebox, "showinfo") as info:
-                            hint.invoke()
-                            title, body = info.call_args.args
-                            assert title == ("Tastenkürzel" if language == "Deutsch" else "Keyboard shortcuts")
-                            assert ("Bild auf" if language == "Deutsch" else "Page Up") in body
-                            assert ("Strg" if language == "Deutsch" else "Ctrl") in body if app_name == "AnaChroma" else "P:" in body and "X:" in body and "A:" in body
                         primary._canvas.event_generate("<Enter>")
                         app.update()
                         colors(primary, palette["start_hover"], palette["hover_text"], palette["hover_border"])
@@ -145,7 +139,19 @@ with tempfile.TemporaryDirectory() as directory:
                         app.update()
                         colors(primary, palette["start"], palette["disabled"], "#333333")
                         assert primary.cget("state") == "disabled"
-                        assert hint.cget("state") == "disabled"
+                        assert hint.cget("state") == "normal"
+                        hint.invoke()
+                        app.update()
+                        guide = app.controls_guide
+                        assert guide.title() == ("Tastenkürzel" if language == "Deutsch" else "Keyboard shortcuts")
+                        assert app.grab_current() is None
+                        keys = [key.cget("text") for key, _ in guide.panels.rows]
+                        assert ("Bild auf" if language == "Deutsch" else "Page Up") in keys[0]
+                        if app_name == "AnaChroma":
+                            assert ("Strg" if language == "Deutsch" else "Ctrl") in keys[1]
+                        else:
+                            assert keys[1:] == ["P", "X", "A"]
+                        guide.destroy()
                         assert secondary.cget("state") == "disabled"
                         primary._canvas.event_generate("<Enter>")
                         app.update()
