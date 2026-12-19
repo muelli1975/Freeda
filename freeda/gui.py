@@ -14,6 +14,7 @@ import customtkinter as ctk
 from PIL import Image, ImageTk, ImageDraw
 
 from . import __version__
+from .controls_guide import show_guide
 from .titlebar import install_tk_titlebars
 from .batch import discover_files, run_batch
 from .jobs import Cancelled, check_cancel
@@ -647,6 +648,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._preset_extension_defaults = {key: getattr(self, key).get() for key in _NEW_PRESET_VARIABLES}
         self._refresh_layout_controls()
         self._refresh_print_summary()
+        self.bind("<F1>", self.show_shortcuts)
         self.bind("<KeyPress>", self._key)
         self._remember_texts(self)
         self._apply_language()
@@ -802,7 +804,13 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                               corner_radius=4)
 
     def _language_changed(self, value):
+        guide = getattr(self, "controls_guide", None)
+        reopen_guide = guide is not None and guide.winfo_exists()
+        if reopen_guide:
+            guide.destroy()
         self.language = "en" if value == "English" else "de"
+        if reopen_guide:
+            self.show_shortcuts()
         self.language_var.set("English" if self.language == "en" else "Deutsch")
         self._apply_language()
         self._refresh_output()
@@ -2293,10 +2301,18 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             print_layout(options)
         return options
 
-    def show_shortcuts(self):
-        if self._busy:
-            return
-        messagebox.showinfo(self.tr("Tastenkürzel"), self.tr("Links / Rechts oder Bild auf / Bild ab: vorheriges / nächstes Bild\n\nIm Ausschnittdialog:\nP: Parallelblick\nX: Kreuzblick\nA: Anaglyphenkontrolle"), parent=self)
+    def show_shortcuts(self, _event=None):
+        sections = (
+            (self.tr('Navigation'), (
+                (self.tr('← / → · Bild auf / Bild ab'), self.tr('Vorheriges / nächstes Bild')),
+            )),
+            (self.tr('Ausschnittdialog'), (
+                (self.tr('P'), self.tr('Parallelblick')),
+                (self.tr('X'), self.tr('Kreuzblick')),
+                (self.tr('A'), self.tr('Anaglyphenkontrolle')),
+            )),
+        )
+        return show_guide(self, self.tr("Tastenkürzel"), (sections,))
 
     def _key(self, event):
         if self._busy or not shortcut_allowed(self, event):
@@ -2343,7 +2359,6 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         if busy == self._busy:
             return
         self._busy = busy
-        self.shortcuts_button.configure(state="disabled" if busy else "normal")
         if busy:
             self._preview_id += 1
             if self._preview_job is not None:

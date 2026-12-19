@@ -25,6 +25,30 @@ try:
         image = Image.new("RGB", (600, 200), "red")
         image.paste(Image.new("RGB", (300, 200), "lime"), (300, 0))
         image.save(root / "one.png")
+        app.deiconify()
+        for language in ("Deutsch", "English"):
+            app._language_changed(language)
+            app._set_busy(True)
+            assert app.shortcuts_button.cget("state") == "normal"
+            app.shortcuts_button.invoke()
+            guide = app.controls_guide
+            assert guide.winfo_exists() and app.grab_current() is None
+            for width in (360, 860):
+                guide.geometry(f"{width}x260")
+                app.update()
+                panels = guide.panels
+                for key, action in panels.rows:
+                    assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
+                    assert action.winfo_rootx() + action.winfo_width() <= panels.canvas.winfo_rootx() + panels.canvas.winfo_width()
+                    assert action.winfo_height() >= action.winfo_reqheight()
+                panels.canvas.yview_moveto(1)
+                app.update_idletasks()
+                assert panels.canvas.yview()[1] >= 0.99
+            guide.destroy()
+            assert app._busy and app.cancel_button.cget("state") == "normal"
+            app._set_busy(False)
+        app._language_changed("Deutsch")
+        app.withdraw()
         assert app.frame_var.get() == 4
         assert app.size_var.get() == "2048"
         assert app._web_options().target_long_edge == 2048

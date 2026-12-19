@@ -2,14 +2,14 @@
   "repository": "muelli1975/Freeda",
   "tag": "v1.3",
   "branch": "main",
-  "previous_tag": "d669d9209dd7b96cb7d8f9b29d1787eb75b00452",
+  "previous_tag": "a276d1f516eede97c9aa95e7806316098fffe880",
   "release_id": 472100189,
   "assets": {
-    "Freeda_1.3_Linux_x64.tar.gz": "sha256:f46f90323a163a0829a1ccb4f5952a38928fc52c651702eb5c85ec9989eeb99a",
-    "Freeda_1.3_macOS_AppleSilicon.zip": "sha256:5a7ab97f883d370de03bf0e587f4588d8f8a3f42eafa9dbbc28dc9f6b437c089",
-    "Freeda_1.3_macOS_Intel.zip": "sha256:f4a239ccb04d954dc15df78fe6f34055862e76b06e6c031f52070ac5e6fa6a34",
-    "Freeda_1.3_Windows_x64.zip": "sha256:40e8a240d3fb8ba83d233f10f43475e58cef25f7a7a4b7c0bc709b3af0f85395",
-    "SHA256SUMS.txt": "sha256:65c3a93e947bf6cb8fb2245125d35ea013c47a4ed50416c661d16d4d740d8e44"
+    "Freeda_1.3_Linux_x64.tar.gz": "sha256:4a65bd2980dc727ee3caeee7cb845e29c64cd524f0d1f175ac5dd2737965e27a",
+    "Freeda_1.3_macOS_AppleSilicon.zip": "sha256:03cfe3a90fe7aff88672d6a2e10a153a933abc87dfc500148c600b4ae431234f",
+    "Freeda_1.3_macOS_Intel.zip": "sha256:00f9f8b05f62f4006b86d5881e9fafdb95c2f0ae44169ee865804553faf01e5b",
+    "Freeda_1.3_Windows_x64.zip": "sha256:6e14afa302edeaf12e2bf02102b9f0e784a68e64b847a79303961e471b0e2ce2",
+    "SHA256SUMS.txt": "sha256:ac6834ceabdadd95312784825d7b7491b6ba639d99cf11412b27b8617be50ec3"
   },
   "replace": [
     "Freeda_1.3_Linux_x64.tar.gz",
@@ -19,5 +19,6 @@
     "SHA256SUMS.txt"
   ],
   "checksums": "SHA256SUMS.txt",
-  "release_note": ""
+  "release_note": "",
+  "notes_file": "docs/releases/1.3.md"
 }

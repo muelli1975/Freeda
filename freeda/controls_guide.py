@@ -1,0 +1,145 @@
+"""Content-sized, non-blocking keyboard reference."""
+import tkinter as tk
+from tkinter import font, ttk
+from .theme import PANEL as PANEL_BG, BG_SOFT as SECONDARY_BG, TEXT, GOLD_LIGHT, BORDER
+
+
+class GuidePanels(tk.Frame):
+    def __init__(self, parent, groups):
+        super().__init__(parent, bg=PANEL_BG)
+        self.rowconfigure(0, weight=1)
+        self.columnconfigure(0, weight=1)
+        self.canvas = tk.Canvas(self, bg=PANEL_BG, highlightthickness=0, width=1, height=1)
+        self.canvas.grid(row=0, column=0, sticky='nsew')
+        self.scrollbar = ttk.Scrollbar(self, orient='vertical', command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        self.body = tk.Frame(self.canvas, bg=PANEL_BG)
+        self.window_item = self.canvas.create_window(0, 0, anchor='nw', window=self.body)
+        self.bold = font.nametofont('TkDefaultFont').copy()
+        self.bold.configure(weight='bold')
+        self.unit = self.bold.measure('0')
+        row_padding = max(1, round(self.bold.metrics('linespace') / 8))
+        self.panels = []
+        self.headings = []
+        self.rows = []
+        self.columns = 0
+        self.pending_scroll = None
+        for sections in groups:
+            panel = tk.Frame(self.body, bg=SECONDARY_BG, padx=10, pady=6)
+            panel.columnconfigure(1, weight=1)
+            self.panels.append(panel)
+            row = 0
+            for heading, entries in sections:
+                if row:
+                    tk.Frame(panel, bg=BORDER, height=1).grid(row=row, column=0, columnspan=2,
+                                                               sticky='ew', pady=(7, 6))
+                    row += 1
+                title = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, font=self.bold)
+                title.grid(row=row, column=0, columnspan=2, sticky='w', pady=(3, 6))
+                title.configure(text=heading, anchor='w', justify='left')
+                self.headings.append(title)
+                row += 1
+                for key, action in entries:
+                    shortcut = tk.Label(panel, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold, justify='right',
+                                        padx=0, borderwidth=0, highlightthickness=0)
+                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, 9), pady=row_padding)
+                    description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, justify='left',
+                                           padx=0, borderwidth=0, highlightthickness=0)
+                    description.grid(row=row, column=1, sticky='nw', pady=row_padding)
+                    shortcut.configure(text=key)
+                    description.configure(text=action)
+                    self.rows.append((shortcut, description))
+                    row += 1
+        self.canvas.bind('<Configure>', lambda event: self.arrange(event.width, self.winfo_width()))
+        self.body.bind('<Configure>', self.schedule_scroll)
+        parent.bind('<MouseWheel>', self.scroll)
+        parent.bind('<Button-4>', lambda event: self.scroll(event, -1))
+        parent.bind('<Button-5>', lambda event: self.scroll(event, 1))
+
+    def arrange(self, canvas_width, viewport_width):
+        # Use the full viewport to keep the breakpoint stable when the scrollbar appears.
+        columns = 2 if len(self.panels) > 1 and viewport_width >= max(760, 84 * self.unit) else 1
+        if self.columns != columns:
+            self.columns = columns
+            for index, panel in enumerate(self.panels):
+                panel.grid(row=index // columns, column=index % columns, sticky='nsew',
+                           padx=((4, 0) if index else (0, 4)) if columns == 2 else 0,
+                           pady=(8 if index and columns == 1 else 0, 0))
+            for col in range(2):
+                self.body.columnconfigure(col, weight=int(col < columns),
+                                          uniform='guide' if col < columns else '')
+        width = max(60, (canvas_width - 8 * (columns - 1)) // columns - 20)
+        keys = min(19 * self.unit, int(width * .40))
+        for heading in self.headings:
+            heading.configure(wraplength=width - 8)
+        for key, action in self.rows:
+            key.configure(wraplength=max(24, keys - 12))
+            action.configure(wraplength=max(30, width - keys - 5))
+        self.canvas.itemconfigure(self.window_item, width=canvas_width)
+        self.schedule_scroll()
+
+    def schedule_scroll(self, _event=None):
+        if self.pending_scroll is None:
+            self.pending_scroll = self.after_idle(self.update_scroll)
+
+    def update_scroll(self):
+        self.pending_scroll = None
+        self.canvas.configure(scrollregion=self.canvas.bbox(self.window_item))
+        needed = self.body.winfo_reqheight() > self.canvas.winfo_height()
+        if needed and not self.scrollbar.winfo_manager():
+            self.scrollbar.grid(row=0, column=1, sticky='ns')
+        elif not needed and self.scrollbar.winfo_manager():
+            self.scrollbar.grid_remove()
+            self.canvas.yview_moveto(0)
+
+    def destroy(self):
+        if self.pending_scroll is not None:
+            self.after_cancel(self.pending_scroll)
+        super().destroy()
+
+    def scroll(self, event, steps=None):
+        if not self.scrollbar.winfo_ismapped():
+            return
+        if steps is None:
+            steps = (event.delta < 0) - (event.delta > 0)
+        self.canvas.yview_scroll(steps, 'units')
+        return 'break'
+
+
+
+def show_guide(parent, title, groups):
+    current = getattr(parent, 'controls_guide', None)
+    if current is not None and current.winfo_exists():
+        current.destroy()
+        return 'break'
+    dialog = tk.Toplevel(parent, bg=PANEL_BG)
+    dialog.withdraw()
+    dialog.transient(parent)
+    dialog.title(title)
+    heading_font = font.nametofont('TkDefaultFont').copy()
+    heading_font.configure(size=17, weight='bold')
+    dialog.heading_font = heading_font
+    heading = tk.Label(dialog, text=title, bg=PANEL_BG, fg=GOLD_LIGHT, font=heading_font)
+    heading.pack(anchor='w', padx=16, pady=(12, 8))
+    panels = GuidePanels(dialog, groups)
+    panels.pack(fill='both', expand=True, padx=14, pady=(0, 14))
+    dialog.panels = panels
+    max_width = max(200, dialog.winfo_screenwidth() - 48)
+    max_height = max(150, dialog.winfo_screenheight() - 88)
+    width = min(max_width, (115 if len(groups) > 1 else 67) * panels.unit)
+    panels.arrange(width - 28, width - 28)
+    dialog.update_idletasks()
+    height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight() + 40)
+    x = max(0, min(dialog.winfo_screenwidth() - width, parent.winfo_rootx() + (parent.winfo_width() - width) // 2))
+    y = max(0, min(dialog.winfo_screenheight() - height - 48, parent.winfo_rooty() + (parent.winfo_height() - height) // 2))
+    dialog.geometry(f'{width}x{height}+{x}+{y}')
+    dialog.minsize(min(340, width), min(170, height))
+    def close(_event=None):
+        dialog.destroy()
+        return 'break'
+    dialog.bind('<Escape>', close)
+    dialog.bind('<F1>', close)
+    dialog.deiconify()
+    dialog.focus_set()
+    parent.controls_guide = dialog
+    return 'break'
