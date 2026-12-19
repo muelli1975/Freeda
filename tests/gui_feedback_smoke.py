@@ -158,10 +158,13 @@ try:
         app._input_changed()
         app.mode_var.set("Print")
         app._mode_changed("Print")
+        app.deiconify()
+        app.update_idletasks()
         real_dialog = gui.CropDialog
         class AcceptDialog(real_dialog):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)
+                check_opening(self, Path(__file__).resolve().parents[1] / "assets/Freeda.ico")
                 self.withdraw()
                 assert "Zurücksetzen" in [widget.cget("text") for widget in self._texts]
                 self.zoom_var.set(2)
@@ -182,6 +185,7 @@ try:
             assert min(printed.getpixel((0,0))) > 252
         app.dpi_var.set("300")
         assert app.status.cget("text") == "Fertig – 1 Datei"
+        app.withdraw()
         class CancelDialog(real_dialog):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)

@@ -11,6 +11,7 @@ from tkinter import filedialog
 from freeda import app_dialogs as messagebox
 
 import customtkinter as ctk
+from .app_window import AppWindow
 from PIL import Image, ImageTk, ImageDraw
 
 from . import __version__
@@ -173,7 +174,7 @@ def shortcut_allowed(window, event):
     return True
 
 
-class CropDialog(LocalisedUI, ctk.CTkToplevel):
+class CropDialog(LocalisedUI, AppWindow):
     def __init__(
         self,
         parent,
@@ -191,7 +192,6 @@ class CropDialog(LocalisedUI, ctk.CTkToplevel):
         self.title(self.tr(f"Freeda – Ausschnitt {index}/{total}"))
         fit_window(self, (1080, 760), (900, 650))
         self.transient(parent)
-        self.grab_set()
 
         self.source = source.copy()
         self.options = options
@@ -394,6 +394,8 @@ class CropDialog(LocalisedUI, ctk.CTkToplevel):
         self.bind("<KeyPress>", self._key)
         self._preview_poll = self.after(30, self._poll_preview)
         self.schedule_preview()
+        self.finish_opening()
+        self.grab_set()
 
     def _slider_block(self, parent, row, text, variable, from_, to, command):
         frame = ctk.CTkFrame(parent, fg_color="transparent")
@@ -716,11 +718,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         return image, text
 
     def _open_fonts(self):
-        dialog = ctk.CTkToplevel(self, fg_color=BG_MAIN)
+        dialog = AppWindow(self, fg_color=BG_MAIN)
         dialog.title(self.tr("Untertitelschrift"))
         dialog.geometry("420x520")
         dialog.transient(self)
-        dialog.grab_set()
         search = tk.StringVar()
         entry = self._entry(dialog, search)
         entry.pack(fill="x", padx=14, pady=14)
@@ -750,6 +751,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                     button.bind("<Enter>", lambda e, n=name: show_sample(n), add="+")
         search.trace_add("write", populate)
         populate()
+        dialog.finish_opening()
+        dialog.grab_set()
         entry.focus_set()
 
     def _refresh_navigation(self):
@@ -862,11 +865,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
     def choose_preset_name(self):
         if self._busy:
             return
-        dialog = ctk.CTkToplevel(self, fg_color=BG_MAIN)
+        dialog = AppWindow(self, fg_color=BG_MAIN)
         dialog.title(self.tr("Preset speichern"))
         fit_window(dialog, (440, 210), (380, 180))
         dialog.transient(self)
-        dialog.grab_set()
         dialog.grid_columnconfigure(0, weight=1)
         self._label(dialog, self.tr("Name des Presets")).grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 8))
         name_var = tk.StringVar(value="")
@@ -886,6 +888,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._button(buttons, self.tr("Abbrechen"), dialog.destroy).grid(row=0, column=1, sticky="ew", padx=(4, 0))
         entry.bind("<Return>", lambda _e: save())
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
+        dialog.finish_opening()
+        dialog.grab_set()
         entry.focus_set()
         self.wait_window(dialog)
 
