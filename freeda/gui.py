@@ -133,6 +133,16 @@ _PRESET_VARIABLES = (
 ) + _NEW_PRESET_VARIABLES
 
 
+def primary_dialog_button(parent, **options):
+    from tkinter import ttk
+    style = ttk.Style(parent)
+    role = 'FreedaPrimary.Dialog.TButton'
+    style.configure(role, foreground=START_TEXT)
+    style.map(role, foreground=[('active', START_HOVER_TEXT)],
+              background=[('active', START_HOVER_BG)])
+    return DialogButton(parent, style=role, disabled_ink=TEXT_DISABLED, **options)
+
+
 class LocalisedUI:
     def tr(self, text):
         if text == "PNG":
@@ -320,7 +330,7 @@ class CropDialog(LocalisedUI, AppWindow):
         buttons.grid(row=6, column=0, sticky="sew", padx=18, pady=(18, 18))
         buttons.grid_columnconfigure(0, weight=1)
 
-        accept = DialogButton(buttons, text='Übernehmen' if editing else 'Übernehmen & exportieren' if total == 1 else 'Übernehmen & weiter', command=self._accept, ink=START_TEXT, disabled_ink="#727272")
+        accept = primary_dialog_button(buttons, text='Übernehmen' if editing else 'Übernehmen & exportieren' if total == 1 else 'Übernehmen & weiter', command=self._accept)
         accept.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         
         
@@ -818,10 +828,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         buttons = ctk.CTkFrame(dialog, fg_color="transparent")
         buttons.grid(row=2, column=0, sticky="ew", padx=20, pady=20)
         cancel = DialogButton(buttons, text=self.tr('Abbrechen'), command=dialog.destroy, ink="#f2f2f2", disabled_ink="#727272")
-        accept = DialogButton(buttons, text=self.tr('Speichern'), command=save, ink="#f2f2f2", disabled_ink="#727272")
-        accept.configure(fg_color=START_BG, hover_color=START_HOVER_BG, text_color=START_TEXT, border_color=START_BORDER)
-        accept.bind("<Enter>", lambda event: accept.configure(text_color=START_HOVER_TEXT), add="+")
-        accept.bind("<Leave>", lambda event: accept.configure(text_color=START_TEXT), add="+")
+        accept = primary_dialog_button(buttons, text=self.tr('Speichern'), command=save)
         accept.pack(side="right")
         cancel.pack(side="right", padx=(0, 8))
         
