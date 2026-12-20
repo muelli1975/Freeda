@@ -121,59 +121,218 @@ jobs:
           path: release/Freeda_1.3_${{ matrix.label }}.*
           if-no-files-found: error
 
-  publish:
-    needs: [windows, unix]
+  publish-archives:
+    needs:
+    - windows
+    - unix
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release Freeda 1.3')
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: Freeda_1.3_*
-          path: artifacts
-          merge-multiple: true
-      - name: Publish Freeda 1.3 from the tested platform builds
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag='v1.3'
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          test "$current" = "$GITHUB_SHA"
-          files=('Freeda_1.3_Windows_x64.zip' 'Freeda_1.3_Linux_x64.tar.gz' 'Freeda_1.3_macOS_AppleSilicon.zip' 'Freeda_1.3_macOS_Intel.zip')
-          (
-            cd artifacts
-            for file in "${files[@]}"; do test -s "$file"; done
-            sha256sum "${files[@]}" > SHA256SUMS.txt
-          )
-          if gh release view "$tag" >/dev/null 2>&1; then
-            test "$(gh release view "$tag" --json isDraft --jq '.isDraft')" = true
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
-          else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --title 'Freeda 1.3' --notes-file docs/releases/1.3.md
-          fi
-          gh release upload "$tag" artifacts/* --clobber
-          gh release edit "$tag" --draft=false --latest
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: Freeda_1.3_*
+        path: artifacts
+        merge-multiple: true
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: Freeda
+        packages: artifacts
+        roots: artifacts
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-desktop:
+    needs: publish-archives
+    if: needs.publish-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: Freeda
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    needs:
+    - windows
+    - unix
+    - publish-archives
+    - publish-desktop
+    if: success() && needs.publish-desktop.result == 'success'
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: Freeda
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - name: Publish Freeda 1.3 from the tested platform builds
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        tag='v1.3'
+        current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+        test "$current" = "$GITHUB_SHA"
+        files=('Freeda_1.3_Windows_x64.zip' 'Freeda_1.3_Linux_x64.tar.gz' 'Freeda_1.3_macOS_AppleSilicon.zip' 'Freeda_1.3_macOS_Intel.zip')
+        (
+          cd artifacts
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+        )
+        if gh release view "$tag" >/dev/null 2>&1; then
+          test "$(gh release view "$tag" --json isDraft --jq '.isDraft')" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')" = "$GITHUB_SHA"
+        else
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title 'Freeda 1.3' --notes-file docs/releases/1.3.md
+        fi
+        gh release upload "$tag" artifacts/* --clobber
+        gh release edit "$tag" --draft=false --latest
 
+  publish-dialog-update-archives:
+    needs:
+    - windows
+    - unix
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(fromJSON('["Refresh Freeda 1.3 application dialogs","Refresh Freeda 1.3 release packages"]'),
+      github.event.head_commit.message)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-dialog-update-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: Freeda_1.3_*
+        path: release-files
+        merge-multiple: true
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: Freeda
+        packages: release-files
+        roots: release-files
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-dialog-update-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-dialog-update-desktop:
+    needs: publish-dialog-update-archives
+    if: needs.publish-dialog-update-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-dialog-update-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-dialog-update-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: Freeda
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-dialog-update-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-dialog-update-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
   publish-dialog-update:
-    needs: [windows, unix]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(fromJSON('["Refresh Freeda 1.3 application dialogs","Refresh Freeda 1.3 release packages"]'), github.event.head_commit.message)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
+    needs:
+    - windows
+    - unix
+    - publish-dialog-update-archives
+    - publish-dialog-update-desktop
+    if: success() && needs.publish-dialog-update-desktop.result == 'success'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: Freeda_1.3_*
-          path: release-files
-          merge-multiple: true
-      - name: Update the release with the verified platform packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-dialog-update-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: Freeda
+        sha256: ${{ needs.publish-dialog-update-archives.outputs.sha256 }}
+    - name: Update the release with the verified platform packages
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
+

@@ -74,5 +74,3 @@ publish_plan = {
 }
 config = Path("verified-publication.json")
 config.write_text(json.dumps(publish_plan), encoding="utf-8")
-subprocess.run(["python", "scripts/publish_title_bar_update.py", "--root", str(artifacts),
-                "--config", str(config)], check=True)

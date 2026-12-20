@@ -14,8 +14,108 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  publish-archives:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERIFIED_RUN: '37922584441'
+      VERIFIED_COMMIT: 3935dce5455690c91d7e16eee2f4f6ace0672452
+      RELEASE_TAG: v1.2
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
+    steps:
+    - name: Check verified source run and absence of an existing version tag
+      shell: bash
+      run: |
+        set -euo pipefail
+        gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN" > verified-run.json
+        python3 - <<'PY'
+        import json, os
+        with open("verified-run.json", encoding="utf-8") as stream:
+            run = json.load(stream)
+        assert run["head_sha"] == os.environ["VERIFIED_COMMIT"], "Source commit differs"
+        assert run["repository"]["full_name"] == os.environ["GH_REPO"], "Repository differs"
+        assert run["head_branch"] == "main", "Source is not main"
+        assert run["event"] == "push", "Source is not a push build"
+        assert run["status"] == "completed" and run["conclusion"] == "success", "Build did not pass"
+        PY
+        gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" > existing-tags.json
+        python3 - <<'PY'
+        import json, os
+        with open("existing-tags.json", encoding="utf-8") as stream:
+            refs = json.load(stream)
+        assert not any(item["ref"] == "refs/tags/" + os.environ["RELEASE_TAG"] for item in refs), "Existing tag must not be replaced"
+        PY
+    - name: Read release notes from the tested commit
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.VERIFIED_COMMIT }}
+        persist-credentials: false
+    - name: Download the verified platform packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p artifacts
+        gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_Windows_x64' --dir artifacts
+        gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_Linux_x64' --dir artifacts
+        gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_macOS_AppleSilicon' --dir artifacts
+        gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_macOS_Intel' --dir artifacts
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: Freeda
+        packages: artifacts
+        roots: artifacts
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-desktop:
+    needs: publish-archives
+    if: needs.publish-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: Freeda
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish:
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -24,85 +124,69 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERIFIED_RUN: '37922584441'
-      VERIFIED_COMMIT: '3935dce5455690c91d7e16eee2f4f6ace0672452'
+      VERIFIED_COMMIT: 3935dce5455690c91d7e16eee2f4f6ace0672452
       RELEASE_TAG: v1.2
+    needs:
+    - publish-archives
+    - publish-desktop
+    if: success() && needs.publish-desktop.result == 'success'
     steps:
-      - name: Check verified source run and absence of an existing version tag
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api "repos/$GH_REPO/actions/runs/$VERIFIED_RUN" > verified-run.json
-          python3 - <<'PY'
-          import json, os
-          with open("verified-run.json", encoding="utf-8") as stream:
-              run = json.load(stream)
-          assert run["head_sha"] == os.environ["VERIFIED_COMMIT"], "Source commit differs"
-          assert run["repository"]["full_name"] == os.environ["GH_REPO"], "Repository differs"
-          assert run["head_branch"] == "main", "Source is not main"
-          assert run["event"] == "push", "Source is not a push build"
-          assert run["status"] == "completed" and run["conclusion"] == "success", "Build did not pass"
-          PY
-          gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" > existing-tags.json
-          python3 - <<'PY'
-          import json, os
-          with open("existing-tags.json", encoding="utf-8") as stream:
-              refs = json.load(stream)
-          assert not any(item["ref"] == "refs/tags/" + os.environ["RELEASE_TAG"] for item in refs), "Existing tag must not be replaced"
-          PY
-      - name: Read release notes from the tested commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ env.VERIFIED_COMMIT }}
-          persist-credentials: false
-      - name: Download the verified platform packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts
-          gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_Windows_x64' --dir artifacts
-          gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_Linux_x64' --dir artifacts
-          gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_macOS_AppleSilicon' --dir artifacts
-          gh run download "$VERIFIED_RUN" --repo "$GH_REPO" --name 'Freeda_1.2_macOS_Intel' --dir artifacts
-      - name: Prepare checksums and create a draft from the tested commit
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd artifacts
-          packages=('Freeda_1.2_Windows_x64.zip' 'Freeda_1.2_Linux_x64.tar.gz' 'Freeda_1.2_macOS_AppleSilicon.zip' 'Freeda_1.2_macOS_Intel.zip')
-          for package in "${packages[@]}"; do
-            test -s "$package"
-          done
-          sha256sum "${packages[@]}" > SHA256SUMS.txt
-          cd ..
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Using the existing draft; source and assets are checked in the next step."
-          else
-            gh release create "$RELEASE_TAG" 'artifacts/Freeda_1.2_Windows_x64.zip' 'artifacts/Freeda_1.2_Linux_x64.tar.gz' 'artifacts/Freeda_1.2_macOS_AppleSilicon.zip' 'artifacts/Freeda_1.2_macOS_Intel.zip' artifacts/SHA256SUMS.txt --draft --target "$VERIFIED_COMMIT" --title 'Freeda 1.2' --notes-file 'RELEASE_NOTES_1.2.md'
-          fi
-      - name: Verify release source and every uploaded asset before publishing
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api "repos/$GH_REPO/releases" > release-verification.json
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib
-          with open("release-verification.json", encoding="utf-8") as stream:
-              releases = json.load(stream)
-          matches = [item for item in releases if item["tag_name"] == os.environ["RELEASE_TAG"]]
-          assert len(matches) == 1, "Expected one matching draft release"
-          release = matches[0]
-          assert release["target_commitish"] == os.environ["VERIFIED_COMMIT"], "Release source differs"
-          expected = ["Freeda_1.2_Windows_x64.zip","Freeda_1.2_Linux_x64.tar.gz","Freeda_1.2_macOS_AppleSilicon.zip","Freeda_1.2_macOS_Intel.zip","SHA256SUMS.txt"]
-          assert release["draft"], "Release must stay draft until verification"
-          assets = {asset["name"]: asset for asset in release["assets"]}
-          assert set(assets) == set(expected), "Release asset set differs"
-          for name in expected:
-              path = pathlib.Path("artifacts") / name
-              asset = assets[name]
-              assert asset["size"] == path.stat().st_size, "Asset size differs: " + name
-              digest = asset.get("digest")
-              if digest:
-                  assert digest == "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(), "Asset digest differs: " + name
-          PY
-          gh release edit "$RELEASE_TAG" --draft=false --latest
-          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$VERIFIED_COMMIT"
+    - name: Read release notes from the tested commit
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ env.VERIFIED_COMMIT }}
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: Freeda
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - name: Prepare checksums and create a draft from the tested commit
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd artifacts
+        packages=('Freeda_1.2_Windows_x64.zip' 'Freeda_1.2_Linux_x64.tar.gz' 'Freeda_1.2_macOS_AppleSilicon.zip' 'Freeda_1.2_macOS_Intel.zip')
+        for package in "${packages[@]}"; do
+          test -s "$package"
+        done
+        sha256sum "${packages[@]}" > SHA256SUMS.txt
+        cd ..
+        if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+          echo "Using the existing draft; source and assets are checked in the next step."
+        else
+          gh release create "$RELEASE_TAG" 'artifacts/Freeda_1.2_Windows_x64.zip' 'artifacts/Freeda_1.2_Linux_x64.tar.gz' 'artifacts/Freeda_1.2_macOS_AppleSilicon.zip' 'artifacts/Freeda_1.2_macOS_Intel.zip' artifacts/SHA256SUMS.txt --draft --target "$VERIFIED_COMMIT" --title 'Freeda 1.2' --notes-file 'RELEASE_NOTES_1.2.md'
+        fi
+    - name: Verify release source and every uploaded asset before publishing
+      shell: bash
+      run: |
+        set -euo pipefail
+        gh api "repos/$GH_REPO/releases" > release-verification.json
+        python3 - <<'PY'
+        import hashlib, json, os, pathlib
+        with open("release-verification.json", encoding="utf-8") as stream:
+            releases = json.load(stream)
+        matches = [item for item in releases if item["tag_name"] == os.environ["RELEASE_TAG"]]
+        assert len(matches) == 1, "Expected one matching draft release"
+        release = matches[0]
+        assert release["target_commitish"] == os.environ["VERIFIED_COMMIT"], "Release source differs"
+        expected = ["Freeda_1.2_Windows_x64.zip","Freeda_1.2_Linux_x64.tar.gz","Freeda_1.2_macOS_AppleSilicon.zip","Freeda_1.2_macOS_Intel.zip","SHA256SUMS.txt"]
+        assert release["draft"], "Release must stay draft until verification"
+        assets = {asset["name"]: asset for asset in release["assets"]}
+        assert set(assets) == set(expected), "Release asset set differs"
+        for name in expected:
+            path = pathlib.Path("artifacts") / name
+            asset = assets[name]
+            assert asset["size"] == path.stat().st_size, "Asset size differs: " + name
+            digest = asset.get("digest")
+            if digest:
+                assert digest == "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(), "Asset digest differs: " + name
+        PY
+        gh release edit "$RELEASE_TAG" --draft=false --latest
+        test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$VERIFIED_COMMIT"
+
