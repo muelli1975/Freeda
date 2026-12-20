@@ -13,5 +13,26 @@
     "Freeda_1.0_macOS_Intel.zip",
     "Freeda_1.0_Windows_x64.zip",
     "SHA256SUMS.txt"
+  ],
+  "program": "Freeda",
+  "tag": "v1.0",
+  "modules": {
+    "freeda.app_dialogs": "freeda/app_dialogs.py",
+    "freeda.titlebar": "freeda/titlebar.py",
+    "freeda.app_window": "freeda/app_window.py",
+    "freeda.gui": "freeda/gui.py"
+  },
+  "source_updates": [
+    ".github/dialog-maintenance/collect.py",
+    ".github/dialog-maintenance/dialog_release.spec",
+    ".github/dialog-maintenance/plan.json",
+    ".github/dialog-maintenance/publish.py",
+    ".github/dialog-maintenance/refreeze.py",
+    ".github/workflows/dialog-maintenance.yml",
+    "freeda/app_dialogs.py",
+    "freeda/app_window.py",
+    "freeda/gui.py",
+    "freeda/titlebar.py",
+    "tests/windows_dialog_maintenance.py"
   ]
 }
