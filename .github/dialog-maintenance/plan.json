@@ -1,0 +1,17 @@
+{
+  "id": 407917242,
+  "assets": {
+    "Freeda_1.2_Linux_x64.tar.gz": "sha256:786310f9bb7d917d613a741f27b1a6b8ac76d9c92704ddf5bb518ed4af92bb44",
+    "Freeda_1.2_macOS_AppleSilicon.zip": "sha256:e5c754cff972a48aa213740ea72b560cce6b4716012c6cefe92efd51045137f4",
+    "Freeda_1.2_macOS_Intel.zip": "sha256:6910f7fca89ebe559f9655a86f9a6f63703640d2325b19617c4a18fe8fa1a101",
+    "Freeda_1.2_Windows_x64.zip": "sha256:1253da8a39a26da52bd2fb2239b7fe4721fd54404668c96d36930a8fd470b852",
+    "SHA256SUMS.txt": "sha256:8e978143f1c0ea6dc66e0701e74bb0d224a3d6869009ec0e2db658a01b9f7760"
+  },
+  "replace": [
+    "Freeda_1.2_Linux_x64.tar.gz",
+    "Freeda_1.2_macOS_AppleSilicon.zip",
+    "Freeda_1.2_macOS_Intel.zip",
+    "Freeda_1.2_Windows_x64.zip",
+    "SHA256SUMS.txt"
+  ]
+}
