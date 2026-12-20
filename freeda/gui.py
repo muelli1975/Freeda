@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .app_window import AppWindow, keyboard_button
 import threading
 from queue import Queue, Empty
 import json
@@ -7,7 +8,8 @@ import math
 import tkinter as tk
 from dataclasses import replace
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from freeda import app_dialogs as messagebox
 
 import customtkinter as ctk
 from PIL import Image, ImageTk, ImageDraw
@@ -156,7 +158,7 @@ class LocalisedUI:
             display.set(self.tr(variable.get()))
 
 
-class CropDialog(LocalisedUI, ctk.CTkToplevel):
+class CropDialog(LocalisedUI, AppWindow):
     def __init__(
         self,
         parent,
@@ -174,7 +176,6 @@ class CropDialog(LocalisedUI, ctk.CTkToplevel):
         self.title(self.tr(f"Freeda – Ausschnitt {index}/{total}"))
         fit_window(self, (1080, 760), (900, 650))
         self.transient(parent)
-        self.grab_set()
 
         self.source = source.copy()
         self.options = options
@@ -341,6 +342,8 @@ class CropDialog(LocalisedUI, ctk.CTkToplevel):
         self._remember_texts(self)
         self._apply_language()
         self.after(50, self.schedule_preview)
+        self.finish_opening()
+        self.grab_set()
 
     def _slider_block(self, parent, row, text, variable, from_, to, command):
         frame = ctk.CTkFrame(parent, fg_color="transparent")
@@ -604,11 +607,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         return image, text
 
     def _open_fonts(self):
-        dialog = ctk.CTkToplevel(self, fg_color=BG_MAIN)
+        dialog = AppWindow(self, fg_color=BG_MAIN)
         dialog.title(self.tr("Untertitelschrift"))
         dialog.geometry("420x520")
         dialog.transient(self)
-        dialog.grab_set()
         search = tk.StringVar()
         entry = self._entry(dialog, search)
         entry.pack(fill="x", padx=14, pady=14)
@@ -638,6 +640,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                     button.bind("<Enter>", lambda e, n=name: show_sample(n), add="+")
         search.trace_add("write", populate)
         populate()
+        dialog.finish_opening()
+        dialog.grab_set()
         entry.focus_set()
 
     def _refresh_navigation(self):
@@ -741,11 +745,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
     def choose_preset_name(self):
         if self._busy:
             return
-        dialog = ctk.CTkToplevel(self, fg_color=BG_MAIN)
+        dialog = AppWindow(self, fg_color=BG_MAIN)
         dialog.title(self.tr("Preset speichern"))
         fit_window(dialog, (440, 210), (380, 180))
         dialog.transient(self)
-        dialog.grab_set()
         dialog.grid_columnconfigure(0, weight=1)
         self._label(dialog, self.tr("Name des Presets")).grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 8))
         name_var = tk.StringVar(value="")
@@ -760,11 +763,19 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             dialog.destroy()
         buttons = ctk.CTkFrame(dialog, fg_color="transparent")
         buttons.grid(row=2, column=0, sticky="ew", padx=20, pady=20)
-        buttons.grid_columnconfigure((0, 1), weight=1)
-        self._button(buttons, self.tr("Speichern"), save).grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        self._button(buttons, self.tr("Abbrechen"), dialog.destroy).grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        cancel = self._button(buttons, self.tr("Abbrechen"), dialog.destroy)
+        accept = self._button(buttons, self.tr("Speichern"), save)
+        accept.configure(fg_color=START_BG, hover_color=START_HOVER_BG, text_color=START_TEXT, border_color=START_BORDER)
+        accept.bind("<Enter>", lambda event: accept.configure(text_color=START_HOVER_TEXT), add="+")
+        accept.bind("<Leave>", lambda event: accept.configure(text_color=START_TEXT), add="+")
+        accept.pack(side="right")
+        cancel.pack(side="right", padx=(0, 8))
+        keyboard_button(cancel)
+        keyboard_button(accept)
         entry.bind("<Return>", lambda _e: save())
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
+        dialog.finish_opening()
+        dialog.grab_set()
         entry.focus_set()
         self.wait_window(dialog)
 
