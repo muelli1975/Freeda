@@ -11,7 +11,7 @@ from tkinter import filedialog
 from freeda import app_dialogs as messagebox
 
 import customtkinter as ctk
-from .app_window import AppWindow
+from .app_window import AppWindow, keyboard_button
 from PIL import Image, ImageTk, ImageDraw
 
 from . import __version__
@@ -883,9 +883,15 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             dialog.destroy()
         buttons = ctk.CTkFrame(dialog, fg_color="transparent")
         buttons.grid(row=2, column=0, sticky="ew", padx=20, pady=20)
-        buttons.grid_columnconfigure((0, 1), weight=1)
-        self._button(buttons, self.tr("Speichern"), save).grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        self._button(buttons, self.tr("Abbrechen"), dialog.destroy).grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        cancel = self._button(buttons, self.tr("Abbrechen"), dialog.destroy)
+        accept = self._button(buttons, self.tr("Speichern"), save)
+        accept.configure(fg_color=START_BG, hover_color=START_HOVER_BG, text_color=START_TEXT, border_color=START_BORDER)
+        accept.bind("<Enter>", lambda event: accept.configure(text_color=START_HOVER_TEXT), add="+")
+        accept.bind("<Leave>", lambda event: accept.configure(text_color=START_TEXT), add="+")
+        accept.pack(side="right")
+        cancel.pack(side="right", padx=(0, 8))
+        keyboard_button(cancel)
+        keyboard_button(accept)
         entry.bind("<Return>", lambda _e: save())
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
         dialog.finish_opening()
