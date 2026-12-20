@@ -6,11 +6,15 @@ from tkinter import ttk
 def dialog_style(parent, source, ink=None, disabled_ink=None):
     styles = ttk.Style(parent)
     role = source or 'TButton'
-    # Freeze the original text palette independently of the focus border.
-    normal = ink or styles.lookup(role, 'foreground') or '#f2f2f2'
     disabled = disabled_ink or styles.lookup(role, 'foreground', ('disabled',)) or '#727272'
-    hover = normal if ink else styles.lookup(role, 'foreground', ('active',)) or normal
-    hover_bg = '#282828' if hover == normal else styles.lookup(role, 'background', ('active',)) or '#282828'
+    if isinstance(parent.winfo_toplevel(), tk.Toplevel):
+        # Match the confirmation dialog, including when a primary action has focus.
+        normal = hover = ink or '#f2f2f2'
+        hover_bg = '#282828'
+    else:
+        normal = ink or styles.lookup(role, 'foreground') or '#f2f2f2'
+        hover = normal if ink else styles.lookup(role, 'foreground', ('active',)) or normal
+        hover_bg = '#282828' if hover == normal else styles.lookup(role, 'background', ('active',)) or '#282828'
     suffix = ''.join(format(c, '04x') for color in (normal, disabled, hover, hover_bg)
                      for c in parent.winfo_rgb(color))
     name = 'DialogAction' + suffix + '.TButton'
