@@ -2,16 +2,14 @@
   "program": "Freeda",
   "version": "1.2",
   "modules": {
-    "freeda.dialog_buttons": "freeda/dialog_buttons.py",
-    "freeda.app_dialogs": "freeda/app_dialogs.py",
-    "freeda.gui": "freeda/gui.py"
+    "freeda.dialog_buttons": "freeda/dialog_buttons.py"
   },
   "assets": {
-    "Freeda_1.2_Linux_x64.tar.gz": "sha256:3a00c0e3a043c2f9cdffc4688fe8706a9fad7845e4ee914760afccde3f0c4f5a",
-    "Freeda_1.2_macOS_AppleSilicon.zip": "sha256:bbb0e803b65fe17aaa50d567d1b08e6d6c43eac232e415ab69614aa82872aca6",
-    "Freeda_1.2_macOS_Intel.zip": "sha256:570f93afd060739e302de9c53c2c2e80f94bf0e4aebfd9ebed53ec5e946ccd1a",
-    "Freeda_1.2_Windows_x64.zip": "sha256:9e636dff51eb730f2746b42354113194ac1c3f76c897bed442c0fe96a147944e",
-    "SHA256SUMS.txt": "sha256:fc67cb20a71c4b3e49a1cd5c4136ce6603eb2ee5d5d9d587db6e06950600ef84"
+    "Freeda_1.2_Linux_x64.tar.gz": "sha256:0127cfb291fc8a24519ec3f37cde2d59e08d26717c2d5613f6b777b1ed8d7f4e",
+    "Freeda_1.2_macOS_AppleSilicon.zip": "sha256:c5d98bac203ca356bb4306034715b90604dee9f67fa8fd473c2f004c52441d9a",
+    "Freeda_1.2_macOS_Intel.zip": "sha256:8ed99341bf4c79dd85466fe9b4236d5eb0de9ad093ef4447aae2e86b09f6d88b",
+    "Freeda_1.2_Windows_x64.zip": "sha256:f2d07eb634d8e80f7ca909185276c8325b07e305907212f6f6bd82097511e46f",
+    "SHA256SUMS.txt": "sha256:7a2f4b21b6cb3a96fa2e89e57be1e1a435e383e2ca1b15c580b1ec86a8c73203"
   },
   "archives": [
     "Freeda_1.2_Linux_x64.tar.gz",
@@ -21,11 +19,8 @@
   ],
   "windows": "Freeda_1.2_Windows_x64.zip",
   "baseline": {
-    "freeda.app_dialogs": [
-      "658a8c3ee3227c79e196f68e599854be5125748a2f9da4ed37af7b38389763c5"
-    ],
-    "freeda.gui": [
-      "3b50198412fb1ddb98fc60f0fe528ea88fba4516c5a856f00c8479782c1531ad"
+    "freeda.dialog_buttons": [
+      "5fd78f04b6c430aed265199eb1c39801a8f22f151ec5a838dfb55d47af7061ca"
     ]
   }
 }
