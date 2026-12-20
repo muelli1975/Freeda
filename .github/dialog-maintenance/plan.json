@@ -19,7 +19,8 @@
   "modules": {
     "freeda.app_dialogs": "freeda/app_dialogs.py",
     "freeda.app_window": "freeda/app_window.py",
-    "freeda.gui": "freeda/gui.py"
+    "freeda.gui": "freeda/gui.py",
+    "freeda.titlebar": "freeda/titlebar.py"
   },
   "source_updates": [
     ".github/dialog-maintenance/collect.py",
@@ -31,6 +32,7 @@
     "freeda/app_dialogs.py",
     "freeda/app_window.py",
     "freeda/gui.py",
-    "tests/windows_dialog_maintenance.py"
+    "tests/windows_dialog_maintenance.py",
+    "freeda/titlebar.py"
   ]
 }
