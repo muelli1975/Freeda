@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import threading
 from queue import Queue, Empty
 import json
@@ -544,6 +545,10 @@ class CropDialog(LocalisedUI, AppWindow):
 class FreedaApp(LocalisedUI, ctk.CTk):
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
+        self.withdraw()
+        if sys.platform.startswith("linux"):
+            self.update_idletasks()
+        self.attributes("-alpha", 0.0)
         install_tk_titlebars(self)
         self._texts, self._placeholders = {}, {}
         self._localized_options = []
@@ -662,6 +667,20 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._apply_language()
         self.protocol("WM_DELETE_WINDOW", self.destroy)
         self._poll_job = self.after(30, self._poll_events)
+
+        self.update_idletasks()
+        self.deiconify()
+        self.update()
+        if sys.platform.startswith("linux"):
+            if not self.winfo_viewable():
+                self.wait_visibility()
+            painted = tk.BooleanVar(master=self)
+            self.after_idle(lambda: self.after(32, painted.set, True))
+            self.wait_variable(painted)
+            self.update_idletasks()
+        if self.tk.call("info", "commands", str(self)):
+            self.update_idletasks()
+            self.attributes("-alpha", 1.0)
 
     def _label(self, parent, text, *, section=False):
         return ctk.CTkLabel(
