@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .dialog_buttons import DialogButton
 
 import sys
 import threading
@@ -135,6 +136,16 @@ _PRESET_VARIABLES = (
 ) + _NEW_PRESET_VARIABLES
 
 
+def primary_dialog_button(parent, **options):
+    from tkinter import ttk
+    style = ttk.Style(parent)
+    role = 'FreedaPrimary.Dialog.TButton'
+    style.configure(role, foreground=START_TEXT)
+    style.map(role, foreground=[('active', START_HOVER_TEXT)],
+              background=[('active', START_HOVER_BG)])
+    return DialogButton(parent, style=role, disabled_ink=TEXT_DISABLED, **options)
+
+
 class LocalisedUI:
     def tr(self, text):
         return translate(text, self.language)
@@ -145,7 +156,7 @@ class LocalisedUI:
 
     def _remember_texts(self, root):
         for widget in root.winfo_children():
-            if isinstance(widget, (ctk.CTkLabel, ctk.CTkButton, ctk.CTkCheckBox)):
+            if isinstance(widget, (ctk.CTkLabel, ctk.CTkButton, DialogButton, ctk.CTkCheckBox)):
                 self._texts.setdefault(widget, widget.cget("text"))
             elif isinstance(widget, ctk.CTkEntry):
                 self._placeholders.setdefault(widget, widget.cget("placeholder_text"))
@@ -300,11 +311,7 @@ class CropDialog(LocalisedUI, AppWindow):
             ("cross", "Kreuzblick (X)", 0, 1, 1),
             ("anaglyph", "Anaglyph (A)", 1, 0, 2),
         ):
-            button = ctk.CTkButton(views, text=text, width=110, height=28,
-                font=ctk.CTkFont(family=FONT_FAMILY, size=12),
-                command=lambda value=key: self._set_view(value),
-                fg_color=BUTTON_BG, hover_color=BUTTON_HOVER,
-                border_width=BORDER_WIDTH, border_color=BORDER, text_color=TEXT)
+            button = DialogButton(views, text=text, command=lambda value=key: self._set_view(value), ink=TEXT, disabled_ink="#727272")
             button.grid(row=row, column=column, columnspan=span, sticky="ew", padx=2, pady=2)
             self.view_buttons[key] = button
 
@@ -318,68 +325,20 @@ class CropDialog(LocalisedUI, AppWindow):
             controls, 4, "Vertikal", self.y_var, 0.0, 1.0, self._controls_changed
         )
 
-        ctk.CTkButton(
-            controls,
-            text="Zurücksetzen",
-            command=self._reset,
-            fg_color=BUTTON_BG,
-            hover_color=BUTTON_HOVER,
-            border_width=BORDER_WIDTH,
-            border_color=BORDER,
-            text_color=TEXT,
-            corner_radius=RADIUS_CONTROL,
-        ).grid(row=5, column=0, sticky="ew", padx=18, pady=(12, 8))
+        DialogButton(controls, text='Zurücksetzen', command=self._reset, ink=TEXT, disabled_ink="#727272").grid(row=5, column=0, sticky="ew", padx=18, pady=(12, 8))
 
         buttons = ctk.CTkFrame(controls, fg_color="transparent")
         buttons.grid(row=6, column=0, sticky="sew", padx=18, pady=(18, 18))
         buttons.grid_columnconfigure(0, weight=1)
 
-        accept = ctk.CTkButton(
-            buttons,
-            text="Übernehmen" if editing else ("Übernehmen & exportieren" if total == 1 else "Übernehmen & weiter"),
-            command=self._accept,
-            fg_color=START_BG,
-            hover_color=START_HOVER_BG,
-            border_width=BORDER_WIDTH,
-            border_color=START_BORDER,
-            text_color=START_TEXT,
-            corner_radius=RADIUS_CONTROL,
-        )
+        accept = primary_dialog_button(buttons, text='Übernehmen' if editing else 'Übernehmen & exportieren' if total == 1 else 'Übernehmen & weiter', command=self._accept)
         accept.grid(row=0, column=0, sticky="ew", pady=(0, 8))
-        accept.bind(
-            "<Enter>",
-            lambda _e: accept.configure(
-                fg_color=START_HOVER_BG,
-                text_color=START_HOVER_TEXT,
-                border_color=START_HOVER_BORDER,
-            ),
-            add="+",
-        )
-        accept.bind(
-            "<Leave>",
-            lambda _e: accept.configure(
-                fg_color=START_BG,
-                text_color=START_TEXT,
-                border_color=START_BORDER,
-            ),
-            add="+",
-        )
 
         for row, text, command in ((2, "Abbrechen", self._cancel),) if editing else (
             (1, "Überspringen", self._skip),
             (2, "Export abbrechen", self._cancel),
         ):
-            ctk.CTkButton(
-                buttons,
-                text=text,
-                command=command,
-                fg_color=BUTTON_BG,
-                hover_color=BUTTON_HOVER,
-                border_width=BORDER_WIDTH,
-                border_color=BORDER,
-                text_color=TEXT,
-                corner_radius=RADIUS_CONTROL,
-            ).grid(row=row, column=0, sticky="ew", pady=(0, 8) if row == 1 else 0)
+            DialogButton(buttons, text=text, command=command, ink=TEXT, disabled_ink="#727272").grid(row=row, column=0, sticky="ew", pady=(0, 8) if row == 1 else 0)
 
         self.grid_checkbox = ctk.CTkCheckBox(controls, text="Drittelraster", variable=self.grid_var,
             command=self._grid_changed, fg_color=GOLD, hover_color=GOLD_LIGHT,
@@ -458,8 +417,7 @@ class CropDialog(LocalisedUI, AppWindow):
 
     def _refresh_view_buttons(self):
         for key, button in self.view_buttons.items():
-            button.configure(border_color=GOLD if key == self.view else BORDER,
-                             text_color=GOLD_LIGHT if key == self.view else TEXT)
+            button.configure(ink=GOLD_LIGHT if key == self.view else TEXT)
 
     def _set_view(self, view):
         self.view = view
@@ -542,9 +500,34 @@ class CropDialog(LocalisedUI, AppWindow):
         self.destroy()
 
 
+
+def _bind_entry_focus(root):
+    # CTk draws its own border around the native Entry. Restore the exact
+    # per-field style on exit, including the original corner geometry.
+    def enter(event):
+        field = event.widget.master
+        if not isinstance(field, (ctk.CTkEntry, ctk.CTkComboBox)):
+            return
+        if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
+            return
+        field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
+        field.configure(border_color='#c6a95e', border_width=1)
+
+    def leave(event):
+        field = event.widget.master
+        if hasattr(field, '_focus_edge'):
+            color, width = field._focus_edge
+            del field._focus_edge
+            field.configure(border_color=color, border_width=width)
+
+    root.bind_class('Entry', '<FocusIn>', enter, add='+')
+    root.bind_class('Entry', '<FocusOut>', leave, add='+')
+
+
 class FreedaApp(LocalisedUI, ctk.CTk):
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
+        _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
             self.update_idletasks()
@@ -902,15 +885,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             dialog.destroy()
         buttons = ctk.CTkFrame(dialog, fg_color="transparent")
         buttons.grid(row=2, column=0, sticky="ew", padx=20, pady=20)
-        cancel = self._button(buttons, self.tr("Abbrechen"), dialog.destroy)
-        accept = self._button(buttons, self.tr("Speichern"), save)
-        accept.configure(fg_color=START_BG, hover_color=START_HOVER_BG, text_color=START_TEXT, border_color=START_BORDER)
-        accept.bind("<Enter>", lambda event: accept.configure(text_color=START_HOVER_TEXT), add="+")
-        accept.bind("<Leave>", lambda event: accept.configure(text_color=START_TEXT), add="+")
+        cancel = DialogButton(buttons, text=self.tr('Abbrechen'), command=dialog.destroy, ink="#f2f2f2", disabled_ink="#727272")
+        accept = primary_dialog_button(buttons, text=self.tr('Speichern'), command=save)
         accept.pack(side="right")
         cancel.pack(side="right", padx=(0, 8))
-        keyboard_button(cancel)
-        keyboard_button(accept)
         entry.bind("<Return>", lambda _e: save())
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
         dialog.finish_opening()
