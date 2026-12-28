@@ -1,4 +1,6 @@
 from __future__ import annotations
+from . import ui_standard as ui
+from . import ui_ctk as ui_widgets
 from .dialog_buttons import DialogButton
 
 import sys
@@ -340,7 +342,7 @@ class CropDialog(LocalisedUI, AppWindow):
         ):
             DialogButton(buttons, text=text, command=command, ink=TEXT, disabled_ink="#727272").grid(row=row, column=0, sticky="ew", pady=(0, 8) if row == 1 else 0)
 
-        self.grid_checkbox = ctk.CTkCheckBox(controls, text="Drittelraster", variable=self.grid_var,
+        self.grid_checkbox = ui_widgets.CTkCheckBox(controls, text="Drittelraster", variable=self.grid_var,
             command=self._grid_changed, fg_color=GOLD, hover_color=GOLD_LIGHT,
             border_color=BORDER, checkmark_color=TEXT, text_color=TEXT)
         self.grid_checkbox.grid(row=7,column=0,sticky="ew",padx=18,pady=(0,18))
@@ -527,6 +529,7 @@ def _bind_entry_focus(root):
 class FreedaApp(LocalisedUI, ctk.CTk):
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
+        ui.install(self)
         _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
@@ -674,12 +677,13 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             font=(FONT_FAMILY, 15 if section else 13, "bold" if section else "normal"),
         )
 
-    def _button(self, parent, text, command, *, primary=False):
-        button = ctk.CTkButton(
+    def _button(self, parent, text, command, *, primary=False, role="normal"):
+        button = ui_widgets.CTkButton(
             parent,
             text=text,
             command=command,
             corner_radius=RADIUS_CONTROL,
+            role="start" if primary else role,
             fg_color=START_BG if primary else BUTTON_BG,
             hover_color=START_HOVER_BG if primary else BUTTON_HOVER,
             border_width=BORDER_WIDTH,
@@ -790,7 +794,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             if command:
                 command(canonical)
         variable.trace_add("write", lambda *_: display.set(self.tr(variable.get())))
-        menu = ctk.CTkOptionMenu(
+        menu = ui_widgets.CTkOptionMenu(
             parent,
             variable=display,
             values=[self.tr(v) for v in values],
@@ -809,7 +813,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         return menu
 
     def _checkbox(self, parent, text, variable, command=None):
-        return ctk.CTkCheckBox(parent, text=text, variable=variable, command=command,
+        return ui_widgets.CTkCheckBox(parent, text=text, variable=variable, command=command,
                               fg_color=GOLD, hover_color=GOLD_LIGHT, border_color=BORDER,
                               checkmark_color=TEXT, text_color=TEXT, text_color_disabled=TEXT_DISABLED,
                               corner_radius=4)
@@ -998,7 +1002,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.language_var = tk.StringVar(value="English" if self.language == "en" else "Deutsch")
         self.language_menu = self._option(self.sidebar_header, self.language_var, ("Deutsch", "English"),
                                           self._language_changed)
-        self.language_menu.configure(width=92)
+        self.language_menu.configure(width=96)
         self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(20, 2))
         self.header_separator = self._sidebar_separator(self.sidebar_header, 2)
 
@@ -1008,7 +1012,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             row=row, column=0, sticky="ew", padx=20, pady=(12, 0))
         row += 1
         self.preset_var = tk.StringVar(value="—")
-        self.preset_menu = ctk.CTkOptionMenu(self.sidebar, variable=self.preset_var,
+        self.preset_menu = ui_widgets.CTkOptionMenu(self.sidebar, variable=self.preset_var,
                                            values=sorted(self.presets, key=str.casefold) or ["—"],
                                            command=self.apply_preset, fg_color=PANEL,
                                            button_color=PANEL_HOVER, button_hover_color=BORDER,
@@ -1405,7 +1409,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.start_button = self._button(self.footer, "Bild exportieren", self.start_batch, primary=True)
         self.start_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
         row += 1
-        self.cancel_button = self._button(self.footer, "Abbrechen", self.cancel_job)
+        self.cancel_button = self._button(self.footer, "Abbrechen", self.cancel_job, role="danger")
         self.cancel_button.configure(state="disabled")
         self.cancel_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
         row += 1
