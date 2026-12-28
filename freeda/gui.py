@@ -1,5 +1,6 @@
 from __future__ import annotations
 from . import ui_standard as ui
+from . import ui_sidebar
 from . import ui_ctk as ui_widgets
 from .dialog_buttons import DialogButton
 
@@ -530,6 +531,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
         ui.install(self)
+        ui_sidebar.install(self)
         _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):

@@ -8,7 +8,7 @@ Die breitere Seitenleiste dient den Rahmen- und Beschriftungsoptionen. Beim Scro
 
 ## Wartung
 
-Die lokalen Module [ui_standard.py](freeda/ui_standard.py), [ui_ctk.py](freeda/ui_ctk.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
+Die lokalen Module [ui_standard.py](freeda/ui_standard.py), [ui_ctk.py](freeda/ui_ctk.py), [ui_sidebar.py](freeda/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
 
 Änderungen an den gemeinsamen Regeln zuerst in der zentralen Referenz dokumentieren. Bei einer Übernahme die Module mit dem gemeinsamen Stand vergleichen, Prüfsummen abgleichen und die Bedienung am jeweiligen Programm prüfen.
 
