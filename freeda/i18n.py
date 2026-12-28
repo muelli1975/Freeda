@@ -3,7 +3,7 @@ import re
 
 EN = {
     "Unterordner im Programmordner\nverwenden": "Use subfolder in\nprogram folder",
-    "Tastenkürzel…": "Keyboard shortcuts…",
+    "F1 · Bedienhilfe": "F1 · Controls",
     "Tastenkürzel": "Keyboard shortcuts",
     "← / → · Bild auf / Bild ab": "← / → · Page Up / Page Down",
     "Vorheriges / nächstes Bild": "Previous / next image",
