@@ -1,0 +1,42 @@
+name: Freeda · Verify exact Windows EXE
+'on':
+  push:
+    branches:
+    - development/1.4
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows-test:
+    if: contains(github.event.head_commit.message, '[ui04-review]')
+    runs-on: windows-2025
+    timeout-minutes: 65
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONUTF8: '1'
+      REVIEW_SHA: a0e07f056cb85a6bd9ea8f14cb0bd2a63acc6872f04dcccc74cf9f64ae53b80a
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      shell: powershell
+    - uses: actions/download-artifact@v4
+      with:
+        name: Freeda-1.4-Windows-Test
+        github-token: ${{ github.token }}
+        run-id: 52300711990
+        path: ui-package
+    - run: python -m pip install Pillow
+    - run: python tests/ui_windows.py Freeda 1.4
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: Freeda-1.4-Windows-Review
+        path: ui-results/
+        retention-days: 14
+        if-no-files-found: error
+        compression-level: 0
