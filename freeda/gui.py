@@ -281,8 +281,6 @@ class CropDialog(LocalisedUI, AppWindow):
         controls = ctk.CTkScrollableFrame(
             body,
             width=280,
-            scrollbar_button_color=BORDER,
-            scrollbar_button_hover_color=PANEL_HOVER,
             fg_color=PANEL,
             border_width=BORDER_WIDTH,
             border_color=BORDER,
@@ -618,7 +616,6 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.footer.grid_columnconfigure(0, weight=1)
         self.sidebar = ctk.CTkScrollableFrame(
             self.sidebar_container, width=SIDEBAR_WIDTH, fg_color=BG_SOFT, corner_radius=0,
-            scrollbar_button_color=BORDER, scrollbar_button_hover_color=PANEL_HOVER,
         )
         self.sidebar.grid(row=1, column=0, sticky="nsew")
         self.sidebar.grid_columnconfigure(0, weight=1)
@@ -739,8 +736,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             sample.photo = ImageTk.PhotoImage(image)
             sample.configure(image=sample.photo)
         show_sample(self.font_var.get())
-        listing = ctk.CTkScrollableFrame(dialog, fg_color=PANEL,
-            scrollbar_button_color=BORDER, scrollbar_button_hover_color=PANEL_HOVER)
+        listing = ctk.CTkScrollableFrame(dialog, fg_color=PANEL)
         listing.pack(fill="both", expand=True, padx=14, pady=(0, 14))
         names = available_fonts()
         def choose(name):

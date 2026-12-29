@@ -91,7 +91,6 @@ def configure_theme():
         "CTkSlider": dict(fg_color=BORDER, progress_color=GOLD, button_color=GOLD_LIGHT,
                           button_hover_color=GOLD_LIGHT),
         "CTkProgressBar": dict(fg_color=BORDER, progress_color=GOLD, border_color=BORDER),
-        "CTkScrollbar": dict(button_color=BORDER, button_hover_color=PANEL_HOVER),
     }
     for name, style in styles.items():
         ctk.ThemeManager.theme[name].update(style)
