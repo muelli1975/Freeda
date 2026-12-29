@@ -556,7 +556,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                         if isinstance(name, str) and isinstance(values, dict)} if isinstance(raw_presets, dict) else {}
         saved_language = self._settings.get("language", "de")
         self.language = language or (saved_language if saved_language in ("de", "en") else "de")
-        self.title(f"{APP_NAME} {__version__.removesuffix('.0')}")
+        self.title(f"{APP_NAME} – {__version__.removesuffix('.0')}")
         fit_window(self, (WINDOW_WIDTH, WINDOW_HEIGHT), (1120, 720))
 
         icon = resource_path("assets/Freeda.ico")

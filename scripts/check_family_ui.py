@@ -90,7 +90,9 @@ with tempfile.TemporaryDirectory() as directory:
             secondary = app.previous_button
             set_busy = app._set_busy
         try:
-            assert app.title() == app_name + (" 1.0" if app_name == "AnaChroma" else " 1.3")
+            from importlib import import_module
+            version = import_module(app_name.lower()).__version__.removesuffix(".0")
+            assert app.title() == f"{app_name} – {version}"
             for scale in (1., 1.5):
                 app.tk.call("tk", "scaling", scale * 96 / 72)
                 ctk.set_widget_scaling(scale)
