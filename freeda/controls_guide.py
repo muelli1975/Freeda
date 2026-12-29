@@ -11,23 +11,22 @@ def _guide_scrollbar(parent, command):
     # Windows visual styles paint their own arrows and ignore arrowcolor.
     # Substitute only those two elements, keeping the native trough and thumb.
     if style.theme_use() in ('vista', 'xpnative', 'winnative'):
-        name = 'Guide.Vertical.TScrollbar'
+        width = bar.winfo_reqwidth()
+        # Tk rounds clam arrow boxes to odd pixels and alt boxes to even
+        # pixels. Match Windows exactly, including 26 px at 150% scaling.
+        source = 'clam' if width % 2 else 'alt'
+        name = 'Guide' + source + '.Vertical.TScrollbar'
         layout = style.layout('Vertical.TScrollbar')
         for children in (options.get('children', []) for _, options in layout):
             for i, (element, options) in enumerate(children):
                 if element.endswith(('.uparrow', '.downarrow')):
-                    key = 'Guide.' + element
+                    key = 'Guide' + source + '.' + element
                     if key not in style.element_names():
-                        style.element_create(key, 'from', 'clam', element)
+                        style.element_create(key, 'from', source, element)
                     children[i] = (key, options)
         style.layout(name, layout)
-        width, height = bar.winfo_reqwidth(), bar.winfo_reqheight()
         style.configure(name, arrowsize=width)
         bar.configure(style=name)
-        # Exclude any native trough padding from both square buttons.
-        delta = bar.winfo_reqheight() - height
-        if delta:
-            style.configure(name, arrowsize=width - delta // 2)
     return bar
 
 
