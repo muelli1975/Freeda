@@ -117,6 +117,13 @@ def _ui04_probe(root):
         for name in ('Vertical.TScrollbar', 'Horizontal.TScrollbar', 'Dialog.Vertical.TScrollbar'):
             palette[name] = inks(name, 'background')
         palette['arrows'] = {name: inks(name, 'arrowcolor') for name in ('TCombobox', 'TMenubutton')}
+        for name in ('Vertical.TScrollbar', 'Horizontal.TScrollbar'):
+            palette['arrows'][name] = inks(name, 'arrowcolor')
+            pressed = [style.lookup(name, key, ('pressed',)) for key in ('arrowcolor', 'background')]
+            if (palette['arrows'][name] != ['#c6a95e', '#c6a95e', '#727272'] or
+                    palette[name] != ['#555555', '#737373', '#282828'] or
+                    pressed != ['#c6a95e', '#808080']):
+                data['problems'].append(['scrollbar', name, pressed])
         palette['visible'] = []
         for widget in walk(root):
             kind = type(widget).__name__
@@ -130,6 +137,34 @@ def _ui04_probe(root):
             elif isinstance(widget, ttk.Button) and len(str(widget.cget('text'))) == 1:
                 role = widget.cget('style') or 'TButton'
                 palette['visible'].append(['symbol', str(widget.cget('text')), style.layout(role)[0][0]])
+        # Exercise the actual F1 scrollbar even when the help text fits.
+        from .controls_guide import _guide_scrollbar
+        calls = []
+        sample_bar = _guide_scrollbar(root, lambda *args: calls.append(args))
+        original = ttk.Scrollbar(root, orient='vertical')
+        try:
+            for index, bar in enumerate((original, sample_bar)):
+                bar.set(.2, .5)
+                bar.place(x=-160 + 60 * index, y=0, height=210)
+            root.update_idletasks()
+            def metrics(bar):
+                column = bar.winfo_width() // 2
+                hit = [bar.identify(column, y).split('.')[-1] for y in range(bar.winfo_height())]
+                return [bar.winfo_reqwidth(), bar.winfo_reqheight(), hit.count('uparrow'),
+                        hit.count('downarrow'), hit.count('thumb')]
+            before, after = metrics(original), metrics(sample_bar)
+            role = sample_bar.cget('style') or 'Vertical.TScrollbar'
+            ink = inks(role, 'arrowcolor')
+            for y in (after[2] // 2, sample_bar.winfo_height() - 1 - after[3] // 2):
+                for seq in ('<ButtonPress-1>', '<ButtonRelease-1>'):
+                    sample_bar.event_generate(seq, x=after[0] // 2, y=y)
+            palette['guide'] = [style.theme_use(), before, after, ink, calls, style.layout(role)]
+            if (before != after or ink != ['#c6a95e', '#c6a95e', '#727272']
+                    or calls != [('scroll', '-1', 'units'), ('scroll', '1', 'units')]):
+                data['problems'].append(['help scrollbar', before, after, ink, calls])
+        finally:
+            sample_bar.destroy()
+            original.destroy()
         data['complete']=True
         record()
     def sample():

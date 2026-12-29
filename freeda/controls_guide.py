@@ -5,6 +5,32 @@ from tkinter import font, ttk
 from .theme import PANEL as PANEL_BG, BG_SOFT as SECONDARY_BG, TEXT, GOLD_LIGHT, BORDER
 
 
+def _guide_scrollbar(parent, command):
+    bar = ttk.Scrollbar(parent, orient='vertical', command=command)
+    style = ttk.Style(parent)
+    # Windows visual styles paint their own arrows and ignore arrowcolor.
+    # Substitute only those two elements, keeping the native trough and thumb.
+    if style.theme_use() in ('vista', 'xpnative', 'winnative'):
+        name = 'Guide.Vertical.TScrollbar'
+        layout = style.layout('Vertical.TScrollbar')
+        for children in (options.get('children', []) for _, options in layout):
+            for i, (element, options) in enumerate(children):
+                if element.endswith(('.uparrow', '.downarrow')):
+                    key = 'Guide.' + element
+                    if key not in style.element_names():
+                        style.element_create(key, 'from', 'clam', element)
+                    children[i] = (key, options)
+        style.layout(name, layout)
+        width, height = bar.winfo_reqwidth(), bar.winfo_reqheight()
+        style.configure(name, arrowsize=width)
+        bar.configure(style=name)
+        # Exclude any native trough padding from both square buttons.
+        delta = bar.winfo_reqheight() - height
+        if delta:
+            style.configure(name, arrowsize=width - delta // 2)
+    return bar
+
+
 class GuidePanels(tk.Frame):
     def __init__(self, parent, groups):
         super().__init__(parent, bg=PANEL_BG)
@@ -12,7 +38,7 @@ class GuidePanels(tk.Frame):
         self.columnconfigure(0, weight=1)
         self.canvas = tk.Canvas(self, bg=PANEL_BG, highlightthickness=0, width=1, height=1)
         self.canvas.grid(row=0, column=0, sticky='nsew')
-        self.scrollbar = ttk.Scrollbar(self, orient='vertical', command=self.canvas.yview)
+        self.scrollbar = _guide_scrollbar(self, self.canvas.yview)
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
         self.body = tk.Frame(self.canvas, bg=PANEL_BG)
         self.window_item = self.canvas.create_window(0, 0, anchor='nw', window=self.body)
