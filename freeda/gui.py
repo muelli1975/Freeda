@@ -530,7 +530,7 @@ def _bind_entry_focus(root):
 class FreedaApp(LocalisedUI, ctk.CTk):
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
-        ui.install(self)
+        ui.install(self, ctk_theme=ctk.ThemeManager.theme)
         ui_sidebar.install(self)
         _bind_entry_focus(self)
         self.withdraw()
