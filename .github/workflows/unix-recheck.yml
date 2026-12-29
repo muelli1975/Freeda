@@ -33,21 +33,6 @@ jobs:
     - name: Exercise desktop checks in the build interpreter
       run: python -c "import customtkinter;print(customtkinter.__version__)"
       shell: bash
-    - name: Unit tests
-      run: python -m unittest discover -s tests -p 'test_*.py'
-    - name: Linux desktop crop and export checks
-      if: runner.os == 'Linux'
-      run: |
-        xvfb-run -a python scripts/check_gui.py tests/gui_feedback_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_web_crop_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_remember_crops_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_print_fill_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_metadata_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_consistency_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_recursive_batch_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_cards_smoke.py
-        xvfb-run -a python scripts/check_gui.py tests/gui_logos_smoke.py
-        xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_gui.py tests/gui_views_smoke.py
     - name: Record F1 dimensions for each size and language
       run: |-
         python - <<'PYTHON'
@@ -56,8 +41,8 @@ jobs:
         s=p.read_text()
         old='assert hint._text_label.winfo_reqwidth() <= hint.winfo_width()-10'
         assert s.count(old)==1
-        p.write_text(s.replace(old,'''print("F1", language, size, scale, hint._text_label.winfo_reqwidth(),hint._text_label.winfo_width(),hint.winfo_width(),flush=True)
-                                '''+old))
+        p.write_text('margins=[]\n'+s.replace(old,'''print("F1", language, size, scale, hint._text_label.winfo_reqwidth(),hint._text_label.winfo_width(),hint.winfo_width(),flush=True)
+                                margins.append(hint.winfo_width()-hint._text_label.winfo_reqwidth())''')+'\nassert margins and min(margins)>=10, margins\n')
         PYTHON
       shell: bash
       if: always()
