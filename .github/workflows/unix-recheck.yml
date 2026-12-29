@@ -27,6 +27,9 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
     - name: Install build dependencies
       run: python -m pip install -r requirements-build.txt
+    - name: Install the verified ExifTool distribution used during exports
+      run: python scripts/prepare_exiftool.py
+      shell: bash
     - name: Exercise desktop checks in the build interpreter
       run: python -c "import customtkinter;print(customtkinter.__version__)"
       shell: bash
@@ -45,7 +48,20 @@ jobs:
         xvfb-run -a python scripts/check_gui.py tests/gui_cards_smoke.py
         xvfb-run -a python scripts/check_gui.py tests/gui_logos_smoke.py
         xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_gui.py tests/gui_views_smoke.py
+    - name: Record F1 dimensions for each size and language
+      run: |-
+        python - <<'PYTHON'
+        from pathlib import Path
+        p=Path('scripts/check_family_ui.py')
+        s=p.read_text()
+        old='assert hint._text_label.winfo_reqwidth() <= hint.winfo_width()-10'
+        assert s.count(old)==1
+        p.write_text(s.replace(old,'''print("F1", language, size, scale, hint._text_label.winfo_reqwidth(),hint._text_label.winfo_width(),hint.winfo_width(),flush=True)
+                                '''+old))
+        PYTHON
+      shell: bash
+      if: always()
     - name: Check family UI colors, settings and scaling
-      if: runner.os == 'Linux'
+      if: always()
       run: xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
     if: contains(github.event.head_commit.message, '[unix-recheck]')
