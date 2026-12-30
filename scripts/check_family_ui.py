@@ -57,6 +57,37 @@ def wait(app, condition):
         time.sleep(.01)
     raise AssertionError("GUI did not become ready")
 
+def check_help_label(app, button, language, scale):
+    """Check the rendered label against the available space inside each outline."""
+    expected = "F1 · Bedienhilfe" if language == "Deutsch" else "F1 · Controls"
+    previous = app.focus_get()
+    try:
+        for state in ("normal", "focus", "hover"):
+            if state == "focus":
+                button.focus_force()
+            elif state == "hover":
+                button._canvas.event_generate("<Enter>")
+            app.update()
+            label = button._text_label
+            assert label.winfo_ismapped() and label.cget("text") == expected
+            if state == "focus":
+                assert app.focus_get() == button
+            if state == "hover":
+                assert button._over
+            width, height = button.winfo_width(), button.winfo_height()
+            assert width >= round(112 * scale) and height >= round(28 * scale)
+            x = label.winfo_rootx() - button.winfo_rootx()
+            y = label.winfo_rooty() - button.winfo_rooty()
+            w, h = label.winfo_width(), label.winfo_height()
+            border = round((2 if state == "hover" else 1) * scale)
+            assert w >= label.winfo_reqwidth() and h >= label.winfo_reqheight(), (expected, state, "clipped")
+            assert min(x, y, width - x - w, height - y - h) >= border, (expected, state, "overlap")
+    finally:
+        button._canvas.event_generate("<Leave>")
+        (previous or app).focus_force()
+        app.update()
+
+
 def fill(button):
     return button._canvas.itemcget("inner_parts", "fill").lower()
 
@@ -93,7 +124,7 @@ with tempfile.TemporaryDirectory() as directory:
             from importlib import import_module
             version = import_module(app_name.lower()).__version__.removesuffix(".0")
             assert app.title() == f"{app_name} – {version}"
-            for scale in (1., 1.5):
+            for scale in (1., 1.25, 1.5):
                 app.tk.call("tk", "scaling", scale * 96 / 72)
                 ctk.set_widget_scaling(scale)
                 ctk.set_window_scaling(scale)
@@ -130,7 +161,7 @@ with tempfile.TemporaryDirectory() as directory:
                         assert hint.winfo_rootx() >= app.winfo_rootx()
                         assert hint.winfo_rootx()+hint.winfo_width() <= app.winfo_rootx()+app.winfo_width()
                         assert hint.winfo_rooty()+hint.winfo_height() <= app.winfo_rooty()+app.winfo_height()
-                        assert hint._text_label.winfo_reqwidth() <= hint.winfo_width()-10
+                        check_help_label(app, hint, language, scale)
                         checkbox = app.output_checkbox
                         assert checkbox._text_label.winfo_reqwidth() + 28 * scale <= checkbox.winfo_width(), "Output option text clipped"
                         primary._canvas.event_generate("<Enter>")
@@ -180,7 +211,7 @@ with tempfile.TemporaryDirectory() as directory:
             else:
                 app.include_subfolders_var.set(True)
                 app._save_preferences()
-            print(app_name, "real Enter/Leave rendering, busy recovery, German/English shortcuts, small/large windows and 100/150% scaling passed")
+            print(app_name, "real Enter/Leave rendering, busy recovery, German/English shortcuts, small/large windows and 100/125/150% scaling and F1 label bounds passed")
         finally:
             if app_name == "AnaChroma":
                 app.close()
