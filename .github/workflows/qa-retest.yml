@@ -1,0 +1,30 @@
+name: Freeda 1.4 · desktop regression checks
+'on':
+  push:
+    branches:
+    - development/1.4
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+jobs:
+  desktop-tests:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[qa-retest]')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 2545aa7d495003fd3cac2491071b3d2823a7d214
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Install Linux desktop dependencies
+      if: runner.os == 'Linux'
+      run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
+    - name: Install build dependencies
+      run: python -m pip install -r requirements-build.txt
+    - name: Exercise actual labels, shortcut windows and F1 bounds at 100, 125 and 150 percent
+      run: xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
