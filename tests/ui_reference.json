@@ -1,0 +1,16 @@
+{
+  "app": "Freeda",
+  "run": 52816673226,
+  "exe_sha256": "f51054ca6c6560139dbdd9a77d51f8c97d7b24a921a76affd07a22570cf80a52",
+  "archive_sha256": "deec5a7d37d9d736e112018fc06542551376646cb963f4b470fba2a12b55c78e",
+  "seconds": [
+    0.875,
+    0.766,
+    0.844,
+    0.687,
+    0.766,
+    0.688
+  ],
+  "mode": "probe",
+  "workflow_commit": "ddb28a8b2f23ddd32626c70f0bcbac0e4db84cd6"
+}
