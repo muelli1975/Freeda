@@ -1,0 +1,105 @@
+name: Freeda 1.4 · Linux F1 desktop recheck
+'on':
+  push:
+    branches:
+    - development/1.4
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+jobs:
+  desktop-tests:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[f1-check]')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ddb28a8b2f23ddd32626c70f0bcbac0e4db84cd6
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Install Linux desktop dependencies
+      if: runner.os == 'Linux'
+      run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
+    - name: Install build dependencies
+      run: python -m pip install -r requirements-build.txt
+    - name: Measure button, label and rendered text against an unconstrained reference
+      shell: bash
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        p=Path('scripts/check_family_ui.py')
+        s=p.read_text()
+        assert s.count('assert hint._text_label.winfo_reqwidth() <= hint.winfo_width()-10')==1
+        s=s.replace('assert hint._text_label.winfo_reqwidth() <= hint.winfo_width()-10','inspect_help(app,hint,language,size,scale)')
+        s=s.replace('for scale in (1., 1.5):','for scale in (1., 1.25, 1.5):')
+        if 'AnaChroma'=='Freeda':
+            assert s.count('button.cget("corner_radius") == 8')==1
+            s=s.replace('button.cget("corner_radius") == 8','button.cget("corner_radius") == 0')
+        check='''
+        import tkinter as tk
+        from PIL import ImageChops
+        def inspect_help(app,hint,language,size,scale):
+            label=hint._text_label
+            title='F1 · Bedienhilfe' if language=='Deutsch' else 'F1 · Controls'
+            assert label.cget('text')==title
+            bw,bh=hint.winfo_width(),hint.winfo_height()
+            lw,lh=label.winfo_width(),label.winfo_height()
+            req=label.winfo_reqwidth()
+            lx,ly=label.winfo_rootx()-hint.winfo_rootx(),label.winfo_rooty()-hint.winfo_rooty()
+            left,right=lx,bw-lx-lw
+            top,bottom=ly,bh-ly-lh
+            print('F1BOX',language,size,scale,bw,bh,req,lw,left,right,top,bottom,flush=True)
+            old=app.focus_get()
+            def snap(w):
+                x,y=w.winfo_rootx(),w.winfo_rooty()
+                return ImageGrab.grab((x,y,x+w.winfo_width(),y+w.winfo_height())).convert('RGB')
+            def ink(image):
+                return image.convert("L").point(lambda x:255 if x>149 else 0)
+            for state in ('normal','focus','hover'):
+                if state=='focus': hint.focus_force()
+                if state=='hover': hint._canvas.event_generate('<Enter>')
+                app.update()
+                if state=='focus':assert hint._focused
+                if state=='hover':assert hint._over
+                pic=snap(hint)
+                pic.save(proof/f'{language}-{size[0]}-{scale}-{state}.png')
+                inside=pic.crop((lx,ly,lx+lw,ly+lh))
+                ref=tk.Label(app,text=title,font=label.cget('font'),fg=label.cget('fg'),bg=label.cget('bg'),borderwidth=0,highlightthickness=0,padx=12,pady=8)
+                ref.place(x=20,y=30)
+                ref.lift()
+                app.update()
+                baseline=ink(snap(ref))
+                ref.destroy()
+                actual=ink(inside)
+                box=actual.getbbox()
+                target=baseline.getbbox()
+                assert box and target
+                a,b=actual.crop(box),baseline.crop(target)
+                same=a.size==b.size and ImageChops.difference(a,b).getbbox() is None
+                border=round((2 if state=='hover' else 1)*scale)
+                gap=min(lx+box[0],bw-lx-box[2])-border
+                print('F1METRIC',language,size[0],scale,state,'ink',box,'reference',b.size,'same',same,'gap',gap,flush=True)
+                measured.append((same, gap, lw>=req, min(left,right,top,bottom)>=border,bw>=round(112*scale)-1 and bh>=round(28*scale)-1))
+            hint._canvas.event_generate('<Leave>')
+            (old or app).focus_force()
+            app.update()
+        proof=Path('proof')
+        proof.mkdir(exist_ok=True)
+        measured=[]
+        '''
+        s=s.replace('with tempfile.TemporaryDirectory() as directory:',check+'\nwith tempfile.TemporaryDirectory() as directory:')
+        p.write_text(s+'\nassert len(measured)==36 and all(a and b>0 and c and d and e for a,b,c,d,e in measured), measured\nprint("PASS",len(measured))\n')
+        PY
+        python -m py_compile scripts/check_family_ui.py
+        git diff --stat
+        xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: Freeda-F1
+        path: proof/
+        retention-days: 1
