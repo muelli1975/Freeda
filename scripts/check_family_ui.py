@@ -71,7 +71,8 @@ def check_help_label(app, button, language, scale):
             label = button._text_label
             assert label.winfo_ismapped() and label.cget("text") == expected
             if state == "focus":
-                assert app.focus_get() == button
+                # CustomTkinter can focus a child of the composite button.
+                assert button._focused, (expected, state, app.focus_get())
             if state == "hover":
                 assert button._over
             width, height = button.winfo_width(), button.winfo_height()
