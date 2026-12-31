@@ -24,6 +24,28 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core
     - name: Install build dependencies
       run: python -m pip install -r requirements-build.txt
+    - name: Check v1.3 archive before using its distribution snapshot
+      run: |
+        set -euo pipefail
+        ref="$RUNNER_TEMP/reference"
+        mkdir "$ref"
+        curl -fsSL --retry 3 'https://github.com/muelli1975/Freeda/releases/download/v1.3/Freeda_1.3_Linux_x64.tar.gz' -o "$ref/archive.tar.gz"
+        echo '6e3e58fe3e303e5ca26f46a15037e7204dce2dc7bd9c5c3b800952068ba2773b  '"$ref/archive.tar.gz" | sha256sum --check
+        tar -xzf "$ref/archive.tar.gz" -C "$ref"
+        source_dir=$(find "$ref" -type d -name source -mindepth 1 -maxdepth 3)
+        test -d "$source_dir"
+        echo "REFERENCE_SOURCE=$source_dir" >> "$GITHUB_ENV"
+    - name: Compare Web and Print output with the 1.3 Linux package
+      run: python -IB tests/compare_render.py "$REFERENCE_SOURCE"
+    - name: Run desktop tests with a display and reject skipped cases
+      if: always() && runner.os == 'Linux'
+      run: |
+        set -euo pipefail
+        xvfb-run -a -s "-screen 0 2560x1920x24" python -m unittest discover -v -s tests -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/unittest.log"
+        grep -qx 'OK' "$RUNNER_TEMP/unittest.log"
+    - name: Verify that all active sidebar controls can be reached
+      if: always() && runner.os == 'Linux'
+      run: xvfb-run -a -s "-screen 0 2560x1920x24" python tests/sidebar_navigation.py
     - name: Exercise actual labels, shortcut windows and F1 bounds at 100, 125 and 150 percent
       run: xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
     - name: Keep UI evidence

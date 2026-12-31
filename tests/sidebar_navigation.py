@@ -1,0 +1,108 @@
+"""X11 keyboard and wheel coverage for the full Web and Print sidebars."""
+import sys
+import tempfile
+import tkinter as tk
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+import customtkinter as ctk
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from freeda import gui
+
+
+def controls(root):
+    for w in root.winfo_children():
+        if not w.winfo_ismapped():
+            continue
+        if isinstance(w, (ctk.CTkButton, ctk.CTkOptionMenu, ctk.CTkCheckBox, ctk.CTkEntry,
+                          ctk.CTkSlider, ctk.CTkSegmentedButton)):
+            if w.cget("state") != "disabled":
+                yield w
+        else:
+            yield from controls(w)
+
+
+def visible(w):
+    x = w.winfo_rootx() - canvas.winfo_rootx()
+    y = w.winfo_rooty() - canvas.winfo_rooty()
+    return (min(x,y) >= -1 and x+w.winfo_width() <= canvas.winfo_width()+1
+            and y+w.winfo_height() <= canvas.winfo_height()+1)
+
+
+def verify(mode, language):
+    app._language_changed(language)
+    app.mode_var.set(mode)
+    app._mode_changed(mode)
+    app.update()
+    expected = set(controls(app.sidebar))
+    assert len(expected) >= 15
+    label = lambda w: (w.__class__.__name__, str(w), getattr(w, "_text", ""))
+    def missing(seen):
+        return [label(w) for w in expected - seen]
+    for num in (5,4):
+        canvas.yview_moveto(0 if num==5 else 1)
+        app.update()
+        seen = set()
+        for _ in range(500):
+            seen.update(w for w in expected if visible(w))
+            before = canvas.yview()
+            canvas.event_generate(f"<Button-{num}>")
+            app.update()
+            if canvas.yview() == before:
+                break
+        assert canvas.yview()[num-4] == num-4
+        assert seen == expected, ("wheel", num, missing(seen))
+    for key in ("Tab","ISO_Left_Tab"):
+        app.language_menu.focus_force()
+        app.update()
+        seen = set()
+        clipped = []
+        for _ in range(200):
+            app.focus_get().event_generate(f"<KeyPress-{key}>")
+            app.update()
+            w = app.focus_get()
+            if w == app.language_menu:
+                break
+            while w is not None and w not in expected:
+                w = w.master
+            if w is not None:
+                if not visible(w):
+                    clipped.append(label(w))
+                seen.add(w)
+        else:
+            raise AssertionError("Focus cycle did not close")
+        print("SIDEBAR", mode, language, key, len(seen), len(expected),
+              "unreachable", missing(seen), "clipped", clipped, flush=True)
+        if seen != expected or clipped:
+            errors.append((mode,language,key))
+
+
+errors = []
+with tempfile.TemporaryDirectory() as folder:
+    base = Path(folder)
+    source = base / "pair.png"
+    Image.new("RGB",(640,200),"#4c6982").save(source)
+    app = gui.FreedaApp(settings_path=base/"settings.json", program_dir=base)
+    try:
+        with patch.object(gui.filedialog,"askopenfilenames",return_value=[str(source)]):
+            app.choose_files()
+        deadline = time.monotonic()+15
+        while app.preview_photo is None:
+            app.update()
+            assert time.monotonic()<deadline
+            time.sleep(.025)
+        app.tk.call("tk","scaling",1.5*96/72)
+        ctk.set_widget_scaling(1.5)
+        ctk.set_window_scaling(1.5)
+        app.geometry("1000x700")
+        app.update()
+        canvas = app.sidebar._parent_canvas
+        for mode in ("Web","Print"):
+            for language in ("Deutsch","English"):
+                verify(mode,language)
+        assert not errors, errors
+    finally:
+        app.destroy()

@@ -111,8 +111,14 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: 3.12.10
-    - name: Unit tests
-      if: always() && steps.package.outcome == 'success'
+    - name: Run Linux unit tests with a display and reject skipped cases
+      if: always() && runner.os == 'Linux' && steps.package.outcome == 'success'
+      run: |
+        set -euo pipefail
+        xvfb-run -a -s "-screen 0 2560x1920x24" python -m unittest discover -v -s tests -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/unittest.log"
+        grep -qx 'OK' "$RUNNER_TEMP/unittest.log"
+    - name: macOS unit tests
+      if: always() && runner.os == 'macOS' && steps.package.outcome == 'success'
       run: python -c "import customtkinter" && python -m unittest discover -s tests -p 'test_*.py'
     - name: Linux desktop crop and export checks
       if: always() && runner.os == 'Linux' && steps.package.outcome == 'success'
