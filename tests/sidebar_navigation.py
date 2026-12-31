@@ -12,6 +12,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from freeda import gui
+from scripts.x11_geometry import resize
 
 
 def controls(root):
@@ -157,14 +158,14 @@ with tempfile.TemporaryDirectory() as folder:
         app.tk.call("tk","scaling",1.5*96/72)
         ctk.set_widget_scaling(1.5)
         ctk.set_window_scaling(1.5)
-        app.geometry("1000x700")
-        app.update()
+        resize(app, (1120,720), 1.5)
         canvas = app.sidebar._parent_canvas
         for iteration in range(int(os.environ.get("SIDEBAR_PASSES", "1"))):
             print("Navigation pass", iteration + 1, flush=True)
             for mode in ("Web","Print"):
                 for language in ("Deutsch","English"):
                     verify(mode,language)
+                    assert (app.winfo_width(),app.winfo_height()) == (1680,1080)
         assert not errors, errors
         for button in app.mode_selector.winfo_children():
             if isinstance(button,ctk.CTkButton):

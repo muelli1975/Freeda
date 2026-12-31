@@ -5,6 +5,7 @@ import tempfile
 import time
 from unittest.mock import patch
 from PIL import Image, ImageGrab
+from x11_geometry import resize
 import customtkinter as ctk
 
 root = Path(__file__).resolve().parents[1]
@@ -152,8 +153,8 @@ with tempfile.TemporaryDirectory() as directory:
                 app.tk.call("tk", "scaling", scale * 96 / 72)
                 ctk.set_widget_scaling(scale)
                 ctk.set_window_scaling(scale)
-                for size in ((940,680), (1180,820)) if app_name == "AnaChroma" else ((1000,700),(1280,860)):
-                    app.geometry(f"{size[0]}x{size[1]}")
+                for size in ((940,680), (1180,820)) if app_name == "AnaChroma" else ((1120,720),(1400,860)):
+                    resize(app, size, scale)
                     for language in ("Deutsch","English"):
                         print("SCENARIO", scale, size, language, flush=True)
                         app._language_changed(language)
@@ -193,6 +194,7 @@ with tempfile.TemporaryDirectory() as directory:
                         assert hint.winfo_rootx()+hint.winfo_width() <= app.winfo_rootx()+app.winfo_width()
                         assert hint.winfo_rooty()+hint.winfo_height() <= app.winfo_rooty()+app.winfo_height()
                         check_help_label(app, hint, language, scale)
+                        assert (app.winfo_width(),app.winfo_height()) == tuple(round(n*scale) for n in size)
                         checkbox = app.output_checkbox
                         assert checkbox._text_label.winfo_reqwidth() + 28 * scale <= checkbox.winfo_width(), "Output option text clipped"
                         primary._canvas.event_generate("<Enter>")
