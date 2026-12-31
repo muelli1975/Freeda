@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import re
 import subprocess as sp
 import sys
 import time
@@ -51,8 +52,13 @@ def wait(fn):
 
 
 def bounds(window):
-    box = dict(line.split('=',1) for line in x('getwindowgeometry','--shell',window).splitlines())
-    left,top,w,h = (int(box[k]) for k in ('X','Y','WIDTH','HEIGHT'))
+    # xdotool may double-count the frame offsets of a reparented window.
+    box = sp.check_output(['xwininfo','-id',window], text=True, timeout=5)
+    def field(name):
+        return int(re.search(r'^\s*'+name+r':\s+(-?[0-9]+)', box, re.M).group(1))
+    left, top = field('Absolute upper-left X'), field('Absolute upper-left Y')
+    w, h = field('Width'), field('Height')
+    print('CLIENT',window,left,top,w,h,flush=True)
     assert left >= 0 and top >= 0 and left+w <= screen[0] and top+h <= screen[1], box
     return w,h
 
