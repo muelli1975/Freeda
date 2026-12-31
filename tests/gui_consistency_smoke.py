@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import customtkinter as ctk
 from PIL import Image
 from freeda.gui import FreedaApp
+from freeda import ui_standard as ui
 from gui_helpers import assert_family_palette
 from freeda.models import OutputFormat
 from freeda.theme import GOLD, TEXT, TEXT_DISABLED
@@ -32,8 +33,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert app.mode_selector.cget("fg_color") == "#333333"
         assert app.preview_panel.cget("corner_radius") == 0
         assert app.preview_panel.cget("fg_color") == "#000000"
-        assert app.preview_label.grid_info()["padx"] == 18
-        assert app.preview_label.grid_info()["pady"] == 18
+        assert app.preview_label.grid_info()["padx"] == ui.INSET
+        assert app.preview_label.grid_info()["pady"] == ui.INSET
         app.mode_var.set("Print"); app._mode_changed("Print")
         assert_family_palette(app)
         app.mode_var.set("Web"); app._mode_changed("Web")
