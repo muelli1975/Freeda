@@ -1,11 +1,8 @@
-"""Compare actual Tk widgets with pinned SplatTricia and StereoFine sources."""
+"""Check the real controls against the agreed palette without network access."""
 from pathlib import Path
-import ast
-import json
 import sys
 import tempfile
 import time
-import urllib.request
 from unittest.mock import patch
 from PIL import Image, ImageGrab
 import customtkinter as ctk
@@ -13,33 +10,6 @@ import customtkinter as ctk
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / "src")]
 app_name = "AnaChroma" if (root / "src/anachroma").is_dir() else "Freeda"
-references = (
-    ("SplatTricia", "fe5cbc9fdc437011470130242fc490c2cf3984a3", "src/splattricia/theme.py",
-     {"bg":"BUTTON_BG", "hover":"BUTTON_HOVER", "text":"TEXT", "disabled":"TEXT_DISABLED",
-      "start":"START_BG", "start_hover":"START_HOVER_BG", "start_text":"START_TEXT",
-      "hover_text":"START_HOVER_TEXT", "border":"START_BORDER", "hover_border":"START_HOVER_BORDER"}),
-    ("StereoFine", "fe849fcbac4da4aa403b47e62c0ae9ab5040cea9", "stereofine/theme.py",
-     {"bg":"SECONDARY_BG", "hover":"HOVER_BG", "text":"TEXT_PRIMARY", "disabled":"TEXT_DISABLED",
-      "start":"SECONDARY_BG", "start_hover":"GOLD_LIGHT", "start_text":"GOLD_LIGHT",
-      "hover_text":"APP_BG", "border":"GOLD_DARK", "hover_border":"GOLD_LIGHT"}),
-)
-palettes = []
-for repository, commit, filename, keys in references:
-    url = f"https://raw.githubusercontent.com/muelli1975/{repository}/{commit}/{filename}"
-    source = urllib.request.urlopen(url, timeout=30).read().decode()
-    values = {}
-    for node in ast.parse(source).body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            value = node.value
-            if isinstance(value, ast.Constant):
-                values[node.targets[0].id] = value.value
-            elif isinstance(value, ast.Name) and value.id in values:
-                values[node.targets[0].id] = values[value.id]
-    palettes.append({key:values[name] for key,name in keys.items()})
-assert palettes[0] == palettes[1], palettes
-palette = palettes[0]
-print("Reference colors verified against both pinned GUI theme sources:", json.dumps(palette))
-
 if app_name == "AnaChroma":
     from anachroma import gui
 else:
@@ -89,14 +59,35 @@ def check_help_label(app, button, language, scale):
         app.update()
 
 
-def fill(button):
-    return button._canvas.itemcget("inner_parts", "fill").lower()
+# These are independent acceptance values, not the widget's constructor options.
+def colors(button, state):
+    expected = {
+        'start':    ('#181818', '#c6a95e', '#9c7c38', 2, False),
+        'focus':    ('#181818', '#c6a95e', '#c6a95e', 1, True),
+        'hover':    ('#c6a95e', '#111111', '#c6a95e', 2, False),
+        'disabled': ('#181818', '#727272', '#333333', 1, False),
+    }
+    background, ink, border, width, dashed = expected[state]
+    canvas, label = button._canvas, button._text_label
+    assert canvas.winfo_viewable() and label.winfo_viewable(), (state, button)
+    for tag in ('inner_parts','border_parts'):
+        ids = canvas.find_withtag(tag)
+        assert ids and all(canvas.itemcget(i, 'fill').lower() == background for i in ids), (state,tag)
+    assert label.cget('bg').lower() == background, (state,label.cget('bg'))
+    assert label.cget('fg').lower() == ink, (state,label.cget('fg'))
+    edge, = canvas.find_withtag('standard04')
+    assert canvas.itemcget(edge, 'outline').lower() == border
+    assert bool(canvas.itemcget(edge, 'dash')) == dashed
+    assert float(canvas.itemcget(edge,'width')) == max(1, round(width * scale))
+    # Confirm the drawn edge, solid fill and text region in the actual desktop.
+    x,y = canvas.winfo_rootx(),canvas.winfo_rooty()
+    image = ImageGrab.grab((x,y,x+canvas.winfo_width(),y+canvas.winfo_height())).convert('RGB')
+    pixels = set(image.getdata())
+    def rgb(value):
+        return tuple(bytes.fromhex(value[1:]))
+    assert rgb(border) in pixels and rgb(background) in pixels, (state, border, background)
+    assert any(max(abs(a-b) for a,b in zip(pixel, rgb(ink))) <= 12 for pixel in pixels), (state, ink)
 
-def colors(button, background, text, border):
-    assert button.cget("fg_color") == background
-    assert fill(button) == background, (fill(button), background)
-    assert button.cget("text_color") == text
-    assert button.cget("border_color") == border
 
 with tempfile.TemporaryDirectory() as directory:
     base = Path(directory)
@@ -151,12 +142,18 @@ with tempfile.TemporaryDirectory() as directory:
                         assert [widget.winfo_rooty() for widget in (*separators, app.language_menu, primary)] == before
                         canvas.yview_moveto(0)
                         app.update_idletasks()
+                        app.focus_force()
                         primary._canvas.event_generate("<Leave>")
                         app.update()
-                        colors(primary, palette["start"], palette["start_text"], palette["border"])
-                        assert secondary.cget("fg_color") == palette["bg"]
-                        assert secondary.cget("hover_color") == palette["hover"]
-                        assert secondary.cget("text_color_disabled") == palette["disabled"]
+                        colors(primary, 'start')
+                        assert secondary.cget("fg_color") == '#181818'
+                        assert secondary.cget("hover_color") == '#282828'
+                        assert secondary.cget("text_color_disabled") == '#727272'
+                        primary.focus_force()
+                        app.update()
+                        colors(primary, 'focus')
+                        app.focus_force()
+                        app.update()
                         hint = app.shortcuts_button
                         assert hint.winfo_ismapped()
                         assert hint.winfo_rootx() >= app.winfo_rootx()
@@ -167,12 +164,12 @@ with tempfile.TemporaryDirectory() as directory:
                         assert checkbox._text_label.winfo_reqwidth() + 28 * scale <= checkbox.winfo_width(), "Output option text clipped"
                         primary._canvas.event_generate("<Enter>")
                         app.update()
-                        colors(primary, palette["start_hover"], palette["hover_text"], palette["hover_border"])
+                        colors(primary, 'hover')
                         name = f"{app_name}-{language}-{size[0]}-{scale}-hover.png"
                         ImageGrab.grab().save(screens / name)
                         set_busy(True)
                         app.update()
-                        colors(primary, palette["start"], palette["disabled"], "#333333")
+                        colors(primary, 'disabled')
                         assert primary.cget("state") == "disabled"
                         assert hint.cget("state") == "normal"
                         hint.invoke()
@@ -197,11 +194,12 @@ with tempfile.TemporaryDirectory() as directory:
                         assert secondary.cget("state") == "disabled"
                         primary._canvas.event_generate("<Enter>")
                         app.update()
-                        colors(primary, palette["start"], palette["disabled"], "#333333")
+                        colors(primary, 'disabled')
                         set_busy(False)
+                        app.focus_force()
                         primary._canvas.event_generate("<Leave>")
                         app.update()
-                        colors(primary, palette["start"], palette["start_text"], palette["border"])
+                        colors(primary, 'start')
             app._language_changed("English")
             with patch.object(gui.filedialog, "askdirectory", return_value=str(base / "custom-output")):
                 app.choose_output()
