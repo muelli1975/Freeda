@@ -231,6 +231,9 @@ with tempfile.TemporaryDirectory() as directory:
                         break
                     time.sleep(.01)
             else:
+                # Dispose of timers owned by this test interpreter before starting another.
+                for job in app.tk.splitlist(app.tk.call("after", "info")):
+                    app.tk.call("after", "cancel", job)
                 app.destroy()
             ctk.set_widget_scaling(1.)
             ctk.set_window_scaling(1.)
@@ -266,4 +269,7 @@ with tempfile.TemporaryDirectory() as directory:
                         break
                     time.sleep(.01)
             else:
+                # Dispose of timers owned by this test interpreter before starting another.
+                for job in reopened.tk.splitlist(reopened.tk.call("after", "info")):
+                    reopened.tk.call("after", "cancel", job)
                 reopened.destroy()
