@@ -9,6 +9,47 @@ ADAPTER = ROOT / "freeda"
 
 
 class StandardTests(unittest.TestCase):
+    def test_freeda_defaults(self):
+        import subprocess
+        import sys
+        self.window()  # Skip on headless installations without a Tk display.
+        # Isolate CTk's process-wide appearance and scaling listeners.
+        subprocess.run([sys.executable, "-c", """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from freeda.gui import FreedaApp
+
+with TemporaryDirectory() as tmp:
+    app = FreedaApp(language="en", settings_path=Path(tmp) / "settings.json")
+    try:
+        assert app.defaults_button.cget("text") == "Restore defaults"
+        app.mode_var.set("Print")
+        app.frame_var.set(1.0)
+        app.print_export_format_var.set("PNG")
+        app.presets["Saved"] = {"mode_var": "Print"}
+        app.preset_var.set("Saved")
+        app.output_dir = Path(tmp)
+        app.include_subfolders_var.set(True)
+        app._busy = True
+        app.restore_defaults()
+        assert app.frame_var.get() == 1.0
+        app._busy = False
+        app.defaults_button.invoke()
+        assert app.frame_var.get() == 4.0 and app.mode_var.get() == "Web"
+        assert app.web_export_format_var.get() == app.print_export_format_var.get() == "JPEG"
+        assert app.preset_var.get() == "—" and app.presets["Saved"] == {"mode_var": "Print"}
+        assert app.language == "en" and app.output_dir == Path(tmp)
+        assert app.include_subfolders_var.get()
+    finally:
+        app.destroy()
+"""], cwd=ROOT, timeout=45, check=True)
+
+    def test_spacing_roles(self):
+        ui = self.ui
+        self.assertEqual((ui.GAP_LABEL, ui.GAP_CONTROL, ui.INSET, ui.GAP_SECTION), (4, 8, 12, 16))
+        self.assertEqual(2 * ui.HALF_CONTROL, ui.GAP_CONTROL)
+        self.assertEqual(2 * ui.HALF_SECTION, ui.GAP_SECTION)
+
     def test_control_hints_and_escape(self):
         root = self.window()
         field = self.ttk.Entry(root)
@@ -49,7 +90,7 @@ class StandardTests(unittest.TestCase):
                          (60, -799))
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'f8fd3f5bf7aa8645f77926b7efec5e078bb89621267cd02da2ea3486e9ff1165', 'ui_ctk.py': '7807f5dca8695ebaf879056898ee669d8f3a679b3ac8044c319e0880c64abdb2'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'bb4206577b9dfdb51746892e449d3accc825879df90efc7a868d663168173bc3', 'ui_ctk.py': '7807f5dca8695ebaf879056898ee669d8f3a679b3ac8044c319e0880c64abdb2'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 

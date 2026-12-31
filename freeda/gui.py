@@ -241,17 +241,17 @@ class CropDialog(LocalisedUI, AppWindow):
             anchor="w",
             text_color=TEXT,
             font=ctk.CTkFont(family=FONT_FAMILY, size=16, weight="bold"),
-        ).grid(row=0, column=0, sticky="ew", padx=22, pady=(14, 3))
+        ).grid(row=0, column=0, sticky="ew", padx=ui.INSET, pady=(ui.INSET, ui.GAP_LABEL))
         ctk.CTkLabel(
             header,
             text="Der Ausschnitt wird identisch auf linkes und rechtes Halbbild angewendet.",
             anchor="w",
             text_color=TEXT_MUTED,
             font=ctk.CTkFont(family=FONT_FAMILY, size=12),
-        ).grid(row=1, column=0, sticky="ew", padx=22, pady=(0, 14))
+        ).grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
 
         body = ctk.CTkFrame(self, fg_color="transparent")
-        body.grid(row=1, column=0, sticky="nsew", padx=18, pady=18)
+        body.grid(row=1, column=0, sticky="nsew", padx=ui.INSET, pady=ui.INSET)
         body.grid_columnconfigure(0, weight=1)
         body.grid_columnconfigure(1, minsize=300)
         body.grid_rowconfigure(0, weight=1)
@@ -263,11 +263,11 @@ class CropDialog(LocalisedUI, AppWindow):
             border_color=BORDER,
             corner_radius=0,
         )
-        preview.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
+        preview.grid(row=0, column=0, sticky="nsew", padx=(0, ui.INSET))
         preview.grid_columnconfigure(0, weight=1)
         preview.grid_rowconfigure(0, weight=1)
         self.preview_label = tk.Label(preview, bg=PREVIEW_BG, fg=TEXT_MUTED)
-        self.preview_label.grid(row=0, column=0, sticky="nsew", padx=16, pady=16)
+        self.preview_label.grid(row=0, column=0, sticky="nsew", padx=ui.INSET, pady=ui.INSET)
         self.preview_label.bind("<Configure>", lambda _e: self.schedule_preview())
 
         controls = ctk.CTkScrollableFrame(
@@ -282,7 +282,7 @@ class CropDialog(LocalisedUI, AppWindow):
         controls.grid_columnconfigure(0, weight=1)
 
         view_heading = ctk.CTkFrame(controls, fg_color="transparent")
-        view_heading.grid(row=0, column=0, sticky="ew", padx=18, pady=(18, 14))
+        view_heading.grid(row=0, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_SECTION, ui.INSET))
         self.view_heading = ctk.CTkLabel(
             view_heading, text="Ansicht zur Ausschnittwahl", anchor="w", text_color=TEXT,
             font=ctk.CTkFont(family=FONT_FAMILY, size=15, weight="bold"),
@@ -293,10 +293,10 @@ class CropDialog(LocalisedUI, AppWindow):
             text_color=TEXT_MUTED, wraplength=240, justify="left",
             font=ctk.CTkFont(family=FONT_FAMILY, size=12),
         )
-        self.view_hint.pack(fill="x", pady=(3, 0))
+        self.view_hint.pack(fill="x", pady=(ui.GAP_LABEL, 0))
 
         views = ctk.CTkFrame(controls, fg_color="transparent")
-        views.grid(row=1, column=0, sticky="ew", padx=18, pady=(0, 14))
+        views.grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         views.grid_columnconfigure((0, 1), weight=1)
         self.view_buttons = {}
         for key, text, row, column, span in (
@@ -318,25 +318,25 @@ class CropDialog(LocalisedUI, AppWindow):
             controls, 4, "Vertikal", self.y_var, 0.0, 1.0, self._controls_changed
         )
 
-        DialogButton(controls, text='Zurücksetzen', command=self._reset, ink=TEXT, disabled_ink="#727272").grid(row=5, column=0, sticky="ew", padx=18, pady=(12, 8))
+        DialogButton(controls, text='Zurücksetzen', command=self._reset, ink=TEXT, disabled_ink="#727272").grid(row=5, column=0, sticky="ew", padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
 
         buttons = ctk.CTkFrame(controls, fg_color="transparent")
-        buttons.grid(row=6, column=0, sticky="sew", padx=18, pady=(18, 18))
+        buttons.grid(row=6, column=0, sticky="sew", padx=ui.INSET, pady=(ui.GAP_SECTION, ui.GAP_SECTION))
         buttons.grid_columnconfigure(0, weight=1)
 
         accept = primary_dialog_button(buttons, text='Übernehmen' if editing else 'Übernehmen & exportieren' if total == 1 else 'Übernehmen & weiter', command=self._accept)
-        accept.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        accept.grid(row=0, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL))
 
         for row, text, command in ((2, "Abbrechen", self._cancel),) if editing else (
             (1, "Überspringen", self._skip),
             (2, "Export abbrechen", self._cancel),
         ):
-            DialogButton(buttons, text=text, command=command, ink=TEXT, disabled_ink="#727272").grid(row=row, column=0, sticky="ew", pady=(0, 8) if row == 1 else 0)
+            DialogButton(buttons, text=text, command=command, ink=TEXT, disabled_ink="#727272").grid(row=row, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL) if row == 1 else 0)
 
         self.grid_checkbox = ui_widgets.CTkCheckBox(controls, text="Drittelraster", variable=self.grid_var,
             command=self._grid_changed, fg_color=GOLD, hover_color=GOLD_LIGHT,
             border_color=BORDER, checkmark_color=TEXT, text_color=TEXT)
-        self.grid_checkbox.grid(row=7,column=0,sticky="ew",padx=18,pady=(0,18))
+        self.grid_checkbox.grid(row=7,column=0,sticky="ew",padx=ui.INSET,pady=(0, ui.GAP_SECTION))
 
         self.protocol("WM_DELETE_WINDOW", self._cancel)
         self._refresh_labels()
@@ -352,7 +352,7 @@ class CropDialog(LocalisedUI, AppWindow):
 
     def _slider_block(self, parent, row, text, variable, from_, to, command):
         frame = ctk.CTkFrame(parent, fg_color="transparent")
-        frame.grid(row=row, column=0, sticky="ew", padx=18, pady=(0, 14))
+        frame.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         frame.grid_columnconfigure(0, weight=1)
         label = ctk.CTkLabel(
             frame,
@@ -372,7 +372,7 @@ class CropDialog(LocalisedUI, AppWindow):
             progress_color=SLIDER_PROGRESS,
             button_color=SLIDER_BUTTON,
             button_hover_color=SLIDER_BUTTON_HOVER,
-        ).grid(row=1, column=0, sticky="ew", pady=(4, 0))
+        ).grid(row=1, column=0, sticky="ew", pady=(ui.GAP_LABEL, 0))
         return label
 
     def _controls_changed(self, _value=None) -> None:
@@ -649,21 +649,25 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             border_width=BORDER_WIDTH,
             border_color=BORDER,
         )
-        self.preview_panel.grid(row=0, column=1, sticky="nsew", padx=16, pady=16)
+        self.preview_panel.grid(row=0, column=1, sticky="nsew", padx=ui.INSET, pady=ui.INSET)
         self.preview_panel.grid_rowconfigure(0, weight=1)
         self.preview_panel.grid_columnconfigure(0, weight=1)
 
         self.preview_label = tk.Label(self.preview_panel, bg=PREVIEW_BG, fg=TEXT_MUTED)
-        self.preview_label.grid(row=0, column=0, sticky="nsew", padx=18, pady=18)
+        self.preview_label.grid(row=0, column=0, sticky="nsew", padx=ui.INSET, pady=ui.INSET)
         self.preview_label.bind("<Configure>", lambda _e: self.schedule_preview())
         self.preview_note = ctk.CTkLabel(self.preview_panel, text="", text_color=TEXT_MUTED)
-        self.preview_note.grid(row=1, column=0, sticky="ew", padx=18, pady=(0, 10))
+        self.preview_note.grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         self.shortcuts_button = self._button(self.preview_panel, "F1 · Bedienhilfe", self.show_shortcuts)
         self.shortcuts_button.configure(width=112, height=28)
-        self.shortcuts_button.grid(row=2, column=0, sticky="e", padx=18, pady=(0, 10))
+        self.shortcuts_button.grid(row=2, column=0, sticky="e", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
 
         self._build_sidebar()
         self._ui_ready = True
+        # Snapshot both output modes, without touching sources, paths or saved presets.
+        keys = tuple(key for key in _PRESET_VARIABLES if key != "format_var")
+        keys += ("web_export_format_var", "print_export_format_var")
+        self._standard_values = {key: getattr(self, key).get() for key in keys}
         self._preset_extension_defaults = {key: getattr(self, key).get() for key in _NEW_PRESET_VARIABLES}
         self._refresh_layout_controls()
         self._refresh_print_summary()
@@ -740,16 +744,16 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         dialog.transient(self)
         search = tk.StringVar()
         entry = self._entry(dialog, search)
-        entry.pack(fill="x", padx=14, pady=14)
+        entry.pack(fill="x", padx=ui.INSET, pady=ui.INSET)
         sample = tk.Label(dialog, bg=BG_MAIN, fg=TEXT)
-        sample.pack(fill="x", padx=14, pady=(0, 10))
+        sample.pack(fill="x", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         def show_sample(name):
             image, sample.display_text = self._font_preview(name)
             sample.photo = ImageTk.PhotoImage(image)
             sample.configure(image=sample.photo)
         show_sample(self.font_var.get())
         listing = ctk.CTkScrollableFrame(dialog, fg_color=PANEL)
-        listing.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        listing.pack(fill="both", expand=True, padx=ui.INSET, pady=(0, ui.INSET))
         names = available_fonts()
         def choose(name):
             self.font_var.set(name)
@@ -885,10 +889,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         fit_window(dialog, (440, 210), (380, 180))
         dialog.transient(self)
         dialog.grid_columnconfigure(0, weight=1)
-        self._label(dialog, self.tr("Name des Presets")).grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 8))
+        self._label(dialog, self.tr("Name des Presets")).grid(row=0, column=0, sticky="ew", padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
         name_var = tk.StringVar(value="")
         entry = self._entry(dialog, name_var)
-        entry.grid(row=1, column=0, sticky="ew", padx=20)
+        entry.grid(row=1, column=0, sticky="ew", padx=ui.INSET)
         def save():
             try:
                 self.save_preset(name_var.get())
@@ -897,11 +901,11 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                 return
             dialog.destroy()
         buttons = ctk.CTkFrame(dialog, fg_color="transparent")
-        buttons.grid(row=2, column=0, sticky="ew", padx=20, pady=20)
+        buttons.grid(row=2, column=0, sticky="ew", padx=ui.INSET, pady=ui.INSET)
         cancel = DialogButton(buttons, text=self.tr('Abbrechen'), command=dialog.destroy, ink="#f2f2f2", disabled_ink="#727272")
         accept = primary_dialog_button(buttons, text=self.tr('Speichern'), command=save)
         accept.pack(side="right")
-        cancel.pack(side="right", padx=(0, 8))
+        cancel.pack(side="right", padx=(0, ui.GAP_CONTROL))
         entry.bind("<Return>", lambda _e: save())
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
         dialog.finish_opening()
@@ -943,6 +947,19 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                 continue
             variable.set(value)
         self.preset_var.set(name)
+        self._refresh_preset_controls()
+        self._set_text(self.status, "Preset geladen")
+
+    def restore_defaults(self):
+        if self._busy:
+            return
+        for key, value in self._standard_values.items():
+            getattr(self, key).set(value)
+        self.preset_var.set("—")
+        self._refresh_preset_controls()
+        self._set_text(self.status, "Standardeinstellungen wiederhergestellt")
+
+    def _refresh_preset_controls(self):
         self._mode_changed(self.mode_var.get())
         self._size_changed(self.size_var.get())
         self._print_format_changed(self.print_format_var.get())
@@ -951,12 +968,11 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._caption_size_changed(self.caption_size_var.get())
         self._aspect_changed(self.aspect_var.get(), clear=False)
         self._refresh_layout_controls()
-        self._set_text(self.status, "Preset geladen")
 
     def _sidebar_separator(self, parent, row):
         # A native frame keeps the 1 px rule visible under Tk scaling.
         separator = tk.Frame(parent, height=1, bg=BORDER, bd=0, highlightthickness=0)
-        separator.grid(row=row, column=0, columnspan=2, sticky="ew", padx=20)
+        separator.grid(row=row, column=0, columnspan=2, sticky="ew", padx=ui.INSET)
         separator.grid_propagate(False)
         return separator
 
@@ -967,25 +983,25 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             anchor="w",
             text_color=GOLD_LIGHT,
             font=(FONT_FAMILY, 26, "bold"),
-        ).grid(row=0, column=0, sticky="ew", padx=(20, 8), pady=(20, 2))
+        ).grid(row=0, column=0, sticky="ew", padx=(ui.INSET, ui.GAP_CONTROL), pady=(ui.INSET, ui.GAP_LABEL))
         ctk.CTkLabel(
             self.sidebar_header,
             text="Freeview Stereo für Web und Print",
             anchor="w",
             text_color=TEXT_MUTED,
             font=(FONT_FAMILY, 14),
-        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=20, pady=(0, 14))
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         self.language_var = tk.StringVar(value="English" if self.language == "en" else "Deutsch")
         self.language_menu = self._option(self.sidebar_header, self.language_var, ("Deutsch", "English"),
                                           self._language_changed)
         self.language_menu.configure(width=96)
-        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(20, 2))
+        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, ui.INSET), pady=(ui.INSET, ui.GAP_LABEL))
         self.header_separator = self._sidebar_separator(self.sidebar_header, 2)
 
         row = 0
 
         self._label(self.sidebar, "Eigene Presets", section=True).grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(12, 0))
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.INSET, 0))
         row += 1
         self.preset_var = tk.StringVar(value="—")
         self.preset_menu = ui_widgets.CTkOptionMenu(self.sidebar, variable=self.preset_var,
@@ -997,34 +1013,37 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                                            text_color_disabled=TEXT_DISABLED,
                                            corner_radius=RADIUS_CONTROL,
                                            state="normal" if self.presets else "disabled")
-        self.preset_menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(4, 6))
+        self.preset_menu.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
         self._button(self.sidebar, "Preset speichern …", self.choose_preset_name).grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(0, 12))
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
 
-        self._label(self.sidebar, "Input", section=True).grid(row=row, column=0, sticky="ew", padx=20)
+        self.defaults_button = self._button(self.sidebar, "Standardeinstellungen", self.restore_defaults)
+        self.defaults_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_SECTION))
+        row += 1
+        self._label(self.sidebar, "Input", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         input_buttons = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        input_buttons.grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 6))
+        input_buttons.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
         input_buttons.grid_columnconfigure(0, weight=1)
         input_buttons.grid_columnconfigure(1, weight=1)
         self._button(input_buttons, "Dateien …", self.choose_files).grid(
-            row=0, column=0, sticky="ew", padx=(0, 4)
+            row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL)
         )
         self._button(input_buttons, "Ordner …", self.choose_folder).grid(
-            row=0, column=1, sticky="ew", padx=(4, 0)
+            row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0)
         )
         self.include_subfolders_var = tk.BooleanVar(value=False)
         self.subfolders_checkbox = self._checkbox(self.sidebar, "Unterordner mitverarbeiten", self.include_subfolders_var, self._reload_folder)
-        self.subfolders_checkbox.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        self.subfolders_checkbox.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
         self.input_status = self._label(self.sidebar, "Keine Bilder gewählt")
-        self.input_status.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 16))
+        self.input_status.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_SECTION))
         row += 1
 
-        self._label(self.sidebar, "Ausgabe", section=True).grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Ausgabe", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.mode_var = tk.StringVar(value="Web")
         self.mode_selector = ctk.CTkSegmentedButton(
@@ -1040,19 +1059,19 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             text_color_disabled=TEXT_DISABLED,
         )
         _mode_keys(self.mode_selector)
-        self.mode_selector.grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 10))
+        self.mode_selector.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
 
         self.layout_var = tk.StringVar(value="Parallelblick + Kreuzblick")
-        self._label(self.sidebar, "Ansicht").grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Ansicht").grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self._option(
             self.sidebar, self.layout_var, LAYOUTS, lambda _v: self._layout_changed()
-        ).grid(row=row, column=0, sticky="ew", padx=20, pady=(4, 10))
+        ).grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_SECTION))
         row += 1
 
         self.web_controls = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.web_controls.grid(row=row, column=0, sticky="ew", padx=20)
+        self.web_controls.grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         self.web_controls.grid_columnconfigure(0, weight=1)
         row += 1
         self.web_size_label = self._label(self.web_controls, "Lange Seite (px)")
@@ -1061,12 +1080,12 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.size_menu = self._option(
             self.web_controls, self.size_var, WEB_SIZE_PRESETS, self._size_changed
         )
-        self.size_menu.grid(row=1, column=0, sticky="ew", pady=(4, 6))
+        self.size_menu.grid(row=1, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_LABEL))
         self.custom_width_var = tk.StringVar(value="2048")
         self.custom_width = self._entry(
             self.web_controls, self.custom_width_var, "Lange Seite in Pixeln"
         )
-        self.custom_width.grid(row=2, column=0, sticky="ew", pady=(0, 12))
+        self.custom_width.grid(row=2, column=0, sticky="ew", pady=(0, ui.INSET))
         self.custom_width.grid_remove()
         self.custom_width.bind("<KeyRelease>", lambda _e: self.schedule_preview())
 
@@ -1074,19 +1093,19 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.custom_aspect_var = tk.StringVar(value="4:3")
         self._label(self.web_controls, "Seitenverhältnis der Halbbilder").grid(row=3, column=0, sticky="ew")
         self._option(self.web_controls, self.aspect_var,
-            ("Original", "1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "Benutzerdefiniert"), self._aspect_changed).grid(row=4, column=0, sticky="ew", pady=(4, 6))
+            ("Original", "1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "Benutzerdefiniert"), self._aspect_changed).grid(row=4, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_LABEL))
         self.custom_aspect_entry = self._entry(self.web_controls, self.custom_aspect_var, "Breite:Höhe, z. B. 4:3")
-        self.custom_aspect_entry.grid(row=5, column=0, sticky="ew", pady=(0, 6))
+        self.custom_aspect_entry.grid(row=5, column=0, sticky="ew", pady=(0, ui.GAP_LABEL))
         self.custom_aspect_entry.grid_remove()
         self.custom_aspect_entry.bind("<KeyRelease>", lambda e: self._aspect_changed(self.aspect_var.get()))
         self.web_crop_mode_var = tk.StringVar(value="Jedes Bild manuell")
         self._label(self.web_controls, "Bildausschnitt im Batch").grid(row=6, column=0, sticky="ew")
-        self._option(self.web_controls, self.web_crop_mode_var, tuple(_CROP_MODES)).grid(row=7, column=0, sticky="ew", pady=(4, 6))
+        self._option(self.web_controls, self.web_crop_mode_var, tuple(_CROP_MODES)).grid(row=7, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_LABEL))
         self.web_review_var = tk.BooleanVar(value=False)
-        self._checkbox(self.web_controls, "Bildausschnitt beim Export prüfen", self.web_review_var).grid(row=8, column=0, sticky="ew", pady=(0, 12))
+        self._checkbox(self.web_controls, "Bildausschnitt beim Export prüfen", self.web_review_var).grid(row=8, column=0, sticky="ew", pady=(0, ui.INSET))
 
         self.print_controls = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.print_controls.grid(row=row, column=0, sticky="ew", padx=20)
+        self.print_controls.grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         self.print_controls.grid_columnconfigure(0, weight=1)
         row += 1
 
@@ -1097,10 +1116,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             self.print_format_var,
             tuple(PRINT_FORMAT_PRESETS.keys()),
             self._print_format_changed,
-        ).grid(row=1, column=0, sticky="ew", pady=(4, 6))
+        ).grid(row=1, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_LABEL))
 
         self.custom_print = ctk.CTkFrame(self.print_controls, fg_color="transparent")
-        self.custom_print.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+        self.custom_print.grid(row=2, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL))
         self.custom_print.grid_columnconfigure(0, weight=1)
         self.custom_print.grid_columnconfigure(1, weight=1)
         self.print_width_var = tk.StringVar(value="150")
@@ -1110,38 +1129,38 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             (1, "Höhe mm", self.print_height_var),
         ):
             block = ctk.CTkFrame(self.custom_print, fg_color="transparent")
-            block.grid(row=0, column=col, sticky="ew", padx=(0, 4) if col == 0 else (4, 0))
+            block.grid(row=0, column=col, sticky="ew", padx=(0, ui.HALF_CONTROL) if col == 0 else (ui.HALF_CONTROL, 0))
             self._label(block, label).pack(fill="x")
             entry = self._entry(block, var)
-            entry.pack(fill="x", pady=(3, 0))
+            entry.pack(fill="x", pady=(ui.GAP_LABEL, 0))
             entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
         self.custom_print.grid_remove()
 
         print_pair = ctk.CTkFrame(self.print_controls, fg_color="transparent")
-        print_pair.grid(row=3, column=0, sticky="ew", pady=(0, 8))
+        print_pair.grid(row=3, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL))
         print_pair.grid_columnconfigure(0, weight=1)
         print_pair.grid_columnconfigure(1, weight=1)
 
         self.dpi_var = tk.StringVar(value="300")
         dpi_block = ctk.CTkFrame(print_pair, fg_color="transparent")
-        dpi_block.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        dpi_block.grid(row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL))
         self._label(dpi_block, "Auflösung in dpi").pack(fill="x")
         self.dpi_entry = self._entry(dpi_block, self.dpi_var, "dpi")
-        self.dpi_entry.pack(fill="x", pady=(3, 0))
+        self.dpi_entry.pack(fill="x", pady=(ui.GAP_LABEL, 0))
         self.dpi_entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
 
         self.bleed_var = tk.StringVar(value="0")
         bleed_block = ctk.CTkFrame(print_pair, fg_color="transparent")
-        bleed_block.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        bleed_block.grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0))
         self._label(bleed_block, "Beschnittrand in mm").pack(fill="x")
         self.bleed_entry = self._entry(bleed_block, self.bleed_var)
-        self.bleed_entry.pack(fill="x", pady=(3, 0))
+        self.bleed_entry.pack(fill="x", pady=(ui.GAP_LABEL, 0))
         self.bleed_entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
 
         self.show_bleed_var = tk.BooleanVar(value=True)
         self.show_bleed_checkbox = self._checkbox(self.print_controls, "Beschnittrand in Vorschau zeigen",
                                                   self.show_bleed_var, self.schedule_preview)
-        self.show_bleed_checkbox.grid(row=4, column=0, sticky="ew", pady=(0, 8))
+        self.show_bleed_checkbox.grid(row=4, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL))
 
         self._label(self.print_controls, "Bildausschnitt im Batch").grid(row=5, column=0, sticky="ew")
         self.crop_mode_var = tk.StringVar(value="Jedes Bild manuell")
@@ -1149,11 +1168,11 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             self.print_controls,
             self.crop_mode_var,
             tuple(_CROP_MODES.keys()),
-        ).grid(row=6, column=0, sticky="ew", pady=(3, 8))
+        ).grid(row=6, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
 
         self.print_review_var = tk.BooleanVar(value=False)
         self._checkbox(self.print_controls, "Bildausschnitt beim Export prüfen", self.print_review_var).grid(
-            row=7, column=0, sticky="ew", pady=(0, 12))
+            row=7, column=0, sticky="ew", pady=(0, ui.INSET))
 
         self._label(self.print_controls, "Schneidehilfe").grid(row=8, column=0, sticky="ew")
         self.cutting_var = tk.StringVar(value="Keine")
@@ -1162,29 +1181,29 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             self.cutting_var,
             tuple(_CUTTING_GUIDES.keys()),
             lambda _v: self.schedule_preview(),
-        ).grid(row=9, column=0, sticky="ew", pady=(3, 12))
+        ).grid(row=9, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.INSET))
         self._build_print_precision()
         self.print_controls.grid_remove()
 
         crop_buttons = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        crop_buttons.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 12))
+        crop_buttons.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         row += 1
         crop_buttons.grid_columnconfigure(0, weight=1)
-        self._button(crop_buttons, "Ausschnitt anpassen …", self.edit_crop).grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        self._button(crop_buttons, "Ausschnitt anpassen …", self.edit_crop).grid(row=0, column=0, sticky="ew", pady=(0, ui.GAP_LABEL))
         self._button(crop_buttons, "Ausschnitt zurücksetzen", self.reset_crop).grid(row=1, column=0, sticky="ew")
         self.remember_crops_var = tk.BooleanVar(value=False)
         self.remember_crops_checkbox = self._checkbox(crop_buttons, "Bildausschnitte merken", self.remember_crops_var, self._remember_crops_changed)
-        self.remember_crops_checkbox.grid(row=2, column=0, sticky="ew", pady=(10, 4))
+        self.remember_crops_checkbox.grid(row=2, column=0, sticky="ew", pady=(ui.GAP_CONTROL, ui.GAP_LABEL))
         remember_hint = self._label(crop_buttons, "Im Bilderordner speichern und beim Laden wiederherstellen.")
         remember_hint.configure(wraplength=300, justify="left")
         remember_hint.grid(row=3, column=0, sticky="ew")
 
         self._label(self.sidebar, "Rahmen", section=True).grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(4, 0)
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, 0)
         )
         row += 1
         self.frame_label = self._label(self.sidebar, "Breite: 4,00 % je Halbbild")
-        self.frame_label.grid(row=row, column=0, sticky="ew", padx=20)
+        self.frame_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.frame_var = tk.DoubleVar(value=4.0)
         self.frame_slider = ctk.CTkSlider(
@@ -1199,63 +1218,63 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             button_hover_color=SLIDER_BUTTON_HOVER,
             fg_color=SLIDER_TRACK,
         )
-        self.frame_slider.grid(row=row, column=0, sticky="ew", padx=20, pady=(2, 10))
+        self.frame_slider.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
 
         self.show_symbols_var = tk.BooleanVar(value=True)
         self.show_symbols_checkbox = self._checkbox(self.sidebar, "Blicksymbole anzeigen", self.show_symbols_var, self.schedule_preview)
-        self.show_symbols_checkbox.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 10))
+        self.show_symbols_checkbox.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
 
         self.image_shape_heading = self._label(self.sidebar, "Bildkontur", section=True)
-        self.image_shape_heading.grid(row=row, column=0, sticky="ew", padx=20, pady=(4, 0))
+        self.image_shape_heading.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, 0))
         row += 1
         self.eye_shape_var = tk.StringVar(value=ROUNDED_RECTANGLE)
         self.eye_shape_menu = self._option(self.sidebar, self.eye_shape_var, tuple(_EYE_SHAPES),
                      lambda _v: self._layout_changed())
-        self.eye_shape_menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(4, 8))
+        self.eye_shape_menu.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
         self.arch_height_var = tk.StringVar(value="18")
         self.arch_controls = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.arch_controls.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        self.arch_controls.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         self.arch_controls.grid_columnconfigure(0, weight=1)
         self.arch_label = self._label(self.arch_controls, "Bogenhöhe")
         self.arch_label.grid(row=0, column=0, sticky="ew")
         self.arch_slider = self._contour_slider(self.arch_controls, self.arch_height_var, .5)
-        self.arch_slider.grid(row=1, column=0, sticky="ew", pady=(3, 0))
-        self._label(self.arch_controls, "% der Halbbildbreite").grid(row=2, column=0, sticky="ew", pady=(4, 0))
+        self.arch_slider.grid(row=1, column=0, sticky="ew", pady=(ui.GAP_LABEL, 0))
+        self._label(self.arch_controls, "% der Halbbildbreite").grid(row=2, column=0, sticky="ew", pady=(ui.GAP_LABEL, 0))
         self.arch_controls.grid_remove()
         row += 1
 
         self.image_radius_controls = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.image_radius_controls.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 10))
+        self.image_radius_controls.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
         self.image_radius_controls.grid_columnconfigure((0, 1), weight=1)
         self.inner_radius_var = tk.StringVar(value="0")
         self.inner_radius_label = self._label(self.image_radius_controls, "Radius oben")
         self.inner_radius_label.grid(row=0, column=0, sticky="ew")
         self.inner_radius_slider = self._contour_slider(self.image_radius_controls, self.inner_radius_var, .5)
-        self.inner_radius_slider.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=(3, 0))
+        self.inner_radius_slider.grid(row=1, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL), pady=(ui.GAP_LABEL, 0))
         self.bottom_radius_var = tk.StringVar(value="0")
         self.bottom_radius_label = self._label(self.image_radius_controls, "Radius unten")
-        self.bottom_radius_label.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        self.bottom_radius_label.grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0))
         self.bottom_radius_slider = self._contour_slider(self.image_radius_controls, self.bottom_radius_var, .5)
-        self.bottom_radius_slider.grid(row=1, column=1, sticky="ew", padx=(4, 0), pady=(3, 0))
+        self.bottom_radius_slider.grid(row=1, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0), pady=(ui.GAP_LABEL, 0))
         self._label(self.image_radius_controls, "% der Halbbildbreite · 0: rechteckig").grid(
-            row=2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+            row=2, column=0, columnspan=2, sticky="ew", pady=(ui.GAP_LABEL, 0))
 
         self.outer_radius_var = tk.StringVar(value="0")
         self.outer_radius_label = self._label(self.sidebar, "Radius außen")
         self.outer_radius_label.configure(wraplength=330, justify="left")
-        self.outer_radius_label.grid(row=row, column=0, sticky="ew", padx=20)
+        self.outer_radius_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.outer_radius_slider = self._contour_slider(self.sidebar, self.outer_radius_var, .1)
-        self.outer_radius_slider.grid(row=row, column=0, sticky="ew", padx=20, pady=(3, 0))
+        self.outer_radius_slider.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, 0))
         row += 1
-        self._label(self.sidebar, "% der Gesamtbreite").grid(row=row, column=0, sticky="ew", padx=20, pady=(4, 12))
+        self._label(self.sidebar, "% der Gesamtbreite").grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.INSET))
         row += 1
 
-        self._label(self.sidebar, "Farben", section=True).grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Farben", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.color_preset_var = tk.StringVar(value=DEFAULT_COLOR_PRESET)
         self._option(
@@ -1263,11 +1282,11 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             self.color_preset_var,
             tuple(COLOR_PRESETS.keys()),
             self._color_preset_changed,
-        ).grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 6))
+        ).grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
 
         self.custom_colors = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.custom_colors.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 12))
+        self.custom_colors.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         row += 1
         self.custom_colors.grid_columnconfigure(0, weight=1)
         self.custom_colors.grid_columnconfigure(1, weight=1)
@@ -1278,60 +1297,60 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             (1, "Schrift / II / X", self.accent_color_var),
         ):
             block = ctk.CTkFrame(self.custom_colors, fg_color="transparent")
-            block.grid(row=0, column=col, sticky="ew", padx=(0, 4) if col == 0 else (4, 0))
+            block.grid(row=0, column=col, sticky="ew", padx=(0, ui.HALF_CONTROL) if col == 0 else (ui.HALF_CONTROL, 0))
             self._label(block, label).pack(fill="x")
             entry = self._entry(block, var, "#rrggbb")
-            entry.pack(fill="x", pady=(3, 0))
+            entry.pack(fill="x", pady=(ui.GAP_LABEL, 0))
             entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
         self.custom_colors.grid_remove()
 
-        self._label(self.sidebar, "Beschriftung", section=True).grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Beschriftung", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.caption_mode_var = tk.StringVar(value="Text")
         self._option(self.sidebar, self.caption_mode_var, ("Text", "Logo"),
-                     lambda _v: self._layout_changed()).grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 6))
+                     lambda _v: self._layout_changed()).grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         row += 1
         caption_start_row = row
         self.caption_var = tk.StringVar(value="")
         caption = self._entry(self.sidebar, self.caption_var, "Optionaler Untertitel")
-        caption.grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 6))
+        caption.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
         caption.bind("<KeyRelease>", lambda _e: self.schedule_preview())
 
-        self._label(self.sidebar, "Untertitelschrift").grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Untertitelschrift").grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.font_var = tk.StringVar(value=available_fonts()[0])
-        self._font_picker(self.sidebar).grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 12))
+        self._font_picker(self.sidebar).grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         row += 1
 
         self.print_caption_controls = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.print_caption_controls.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        self.print_caption_controls.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         self.print_caption_controls.grid_columnconfigure(0, weight=1)
         self.caption_unit_var = tk.StringVar(value="Prozent")
         self._option(self.print_caption_controls, self.caption_unit_var, ("Prozent", "Punkt (pt)"),
                      lambda _v: self._layout_changed()).grid(row=0, column=0, sticky="ew")
         self.caption_points_var = tk.StringVar(value="9")
         self.caption_points_entry = self._entry(self.print_caption_controls, self.caption_points_var, "Schriftgröße in pt")
-        self.caption_points_entry.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+        self.caption_points_entry.grid(row=1, column=0, sticky="ew", pady=(ui.GAP_LABEL, 0))
         self.caption_points_entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
         self.print_caption_controls.grid_remove()
         row += 1
         self.caption_size_var = tk.DoubleVar(value=4.0)
         self.caption_size_label = self._label(self.sidebar, "Untertitelgröße: 4,00 % je Halbbild")
-        self.caption_size_label.grid(row=row, column=0, sticky="ew", padx=20)
+        self.caption_size_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.caption_slider = ctk.CTkSlider(self.sidebar, from_=1.0, to=8.0, number_of_steps=140,
                       variable=self.caption_size_var, command=self._caption_size_changed,
                       progress_color=SLIDER_PROGRESS, button_color=SLIDER_BUTTON,
                       button_hover_color=SLIDER_BUTTON_HOVER, fg_color=SLIDER_TRACK)
         self.caption_slider.grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(2, 12))
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.INSET))
         row += 1
 
         self.caption_text_widgets = [widget for widget in self.sidebar.winfo_children()
             if widget.grid_info() and caption_start_row <= int(widget.grid_info()["row"]) < row]
         self._build_logo_controls(caption_start_row)
-        self._label(self.sidebar, "Dateiformat", section=True).grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Dateiformat", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.web_export_format_var = tk.StringVar(value="JPEG")
         self.print_export_format_var = tk.StringVar(value="JPEG")
@@ -1342,7 +1361,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.print_export_format_menu = self._option(
             self.sidebar, self.print_export_format_var, PRINT_OUTPUT_FORMATS, lambda _v: self.schedule_preview())
         for menu in (self.web_export_format_menu, self.print_export_format_menu):
-            menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 8))
+            menu.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         self.print_export_format_menu.grid_remove()
         row += 1
 
@@ -1350,55 +1369,55 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.output_checkbox = self._checkbox(self.sidebar, "Unterordner im Programmordner\nverwenden",
                                               self.use_program_output, self._output_changed)
         self.output_checkbox.grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
         self.custom_output_label = self._label(self.sidebar, "Eigener Ausgabeordner")
-        self.custom_output_label.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 3))
+        self.custom_output_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL))
         row += 1
         self.choose_output_button = self._button(self.sidebar, "Auswählen", self.choose_output)
         self.choose_output_button.grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(0, 5)
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL)
         )
         row += 1
         self.custom_output_status = self._label(self.sidebar, "Kein eigener Ausgabeordner gewählt")
         self.custom_output_status.configure(wraplength=330)
-        self.custom_output_status.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        self.custom_output_status.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
-        self._label(self.sidebar, "Ausgabeziel").grid(row=row, column=0, sticky="ew", padx=20)
+        self._label(self.sidebar, "Ausgabeziel").grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         self.output_status = self._label(self.sidebar, "output im Programmordner")
         self.output_status.configure(wraplength=330)
-        self.output_status.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 14))
+        self.output_status.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         row += 1
 
         self.status_separator = self._sidebar_separator(self.footer, 0)
         nav = ctk.CTkFrame(self.footer, fg_color="transparent")
-        nav.grid(row=1, column=0, sticky="ew", padx=20, pady=(10, 8))
+        nav.grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_CONTROL, ui.GAP_CONTROL))
         nav.grid_columnconfigure((0, 1), weight=1)
         self.previous_button = self._button(nav, "◀ Vorheriges", lambda: self.navigate(-1))
-        self.previous_button.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        self.previous_button.grid(row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL))
         self.next_button = self._button(nav, "Nächstes ▶", lambda: self.navigate(1))
-        self.next_button.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        self.next_button.grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0))
         self.navigation_status = self._label(self.footer, "")
         self.navigation_status.configure(wraplength=SIDEBAR_WIDTH - 40, justify="left", width=SIDEBAR_WIDTH - 40)
-        self.navigation_status.grid(row=2, column=0, sticky="ew", padx=20)
+        self.navigation_status.grid(row=2, column=0, sticky="ew", padx=ui.INSET)
         row = 3
         self.start_button = self._button(self.footer, "Bild exportieren", self.start_batch, primary=True)
-        self.start_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        self.start_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
         self.cancel_button = self._button(self.footer, "Abbrechen", self.cancel_job, role="danger")
         self.cancel_button.configure(state="disabled")
-        self.cancel_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        self.cancel_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         row += 1
         self.progress = ctk.CTkProgressBar(
             self.footer, progress_color=GOLD, fg_color=PROGRESS_TRACK
         )
         self.progress.set(0)
-        self.progress.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 5))
+        self.progress.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL))
         row += 1
         self.status = self._label(self.footer, "Bereit")
         self.status.configure(wraplength=SIDEBAR_WIDTH - 40, justify="left", width=SIDEBAR_WIDTH - 40)
-        self.status.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 22))
+        self.status.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
 
         self._mode_changed("Web")
 
@@ -1407,29 +1426,29 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             info = widget.grid_info()
             if info:
                 widget.grid_configure(row=int(info["row"]) + 4)
-        self.custom_print.grid(row=6, column=0, sticky="ew", pady=(0, 8))
+        self.custom_print.grid(row=6, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL))
         self.custom_print.grid_remove()
         self.card_template_var = tk.StringVar(value="Freies Layout")
         self.margin_mode_var = tk.StringVar(value="Proportional")
         self._label(self.print_controls, "Kartenvorlage").grid(row=0, column=0, sticky="ew")
         self._option(self.print_controls, self.card_template_var, tuple(CARD_TEMPLATES),
-                     self._card_template_changed).grid(row=1, column=0, sticky="ew", pady=(4, 6))
+                     self._card_template_changed).grid(row=1, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_LABEL))
         self.print_geometry_label = self._label(self.print_controls, "")
         self.print_geometry_label.configure(wraplength=330, justify="left")
-        self.print_geometry_label.grid(row=2, column=0, sticky="ew", pady=(0, 6))
+        self.print_geometry_label.grid(row=2, column=0, sticky="ew", pady=(0, ui.GAP_LABEL))
         self.precision_group = ctk.CTkFrame(self.print_controls, fg_color="transparent")
-        self.precision_group.grid(row=3, column=0, sticky="ew", pady=(0, 12))
+        self.precision_group.grid(row=3, column=0, sticky="ew", pady=(0, ui.INSET))
         self.precision_group.grid_columnconfigure(0, weight=1)
         self.precision_button = self._button(self.precision_group, "Ränder und Bildfenster anpassen …", self._toggle_print_precision)
         self.precision_button.grid(row=0, column=0, sticky="ew")
         self.print_precision = ctk.CTkFrame(self.precision_group, fg_color=BG_SOFT, corner_radius=RADIUS_CONTROL)
-        self.print_precision.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        self.print_precision.grid(row=1, column=0, sticky="ew", pady=(ui.GAP_CONTROL, 0))
         self.print_precision.grid_columnconfigure(0, weight=1)
-        self._label(self.print_precision, "Randberechnung").grid(row=0, column=0, sticky="ew", padx=12, pady=(10, 3))
+        self._label(self.print_precision, "Randberechnung").grid(row=0, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_CONTROL, ui.GAP_LABEL))
         self._option(self.print_precision, self.margin_mode_var, ("Proportional", "Exakte Ränder in mm"),
-                     self._margin_mode_changed).grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 10))
+                     self._margin_mode_changed).grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         self.margin_fields = ctk.CTkFrame(self.print_precision, fg_color="transparent")
-        self.margin_fields.grid(row=2, column=0, sticky="ew", padx=12)
+        self.margin_fields.grid(row=2, column=0, sticky="ew", padx=ui.INSET)
         self.margin_fields.grid_columnconfigure((0, 1), weight=1)
         for index, (key, label, default) in enumerate((
             ("side", "Außenrand links/rechts mm", "5"),
@@ -1441,38 +1460,38 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             variable = tk.StringVar(value=default)
             setattr(self, f"margin_{key}_var", variable)
             block = ctk.CTkFrame(self.margin_fields, fg_color="transparent")
-            block.grid(row=index // 2, column=index % 2, sticky="ew", padx=(0, 4) if index % 2 == 0 else (4, 0), pady=(0, 8))
+            block.grid(row=index // 2, column=index % 2, sticky="ew", padx=(0, ui.HALF_CONTROL) if index % 2 == 0 else (ui.HALF_CONTROL, 0), pady=(0, ui.GAP_CONTROL))
             label_widget = self._label(block, label)
             label_widget.configure(wraplength=140, justify="left")
             label_widget.pack(fill="x")
             entry = self._entry(block, variable)
-            entry.pack(fill="x", pady=(3, 0))
+            entry.pack(fill="x", pady=(ui.GAP_LABEL, 0))
             entry.bind("<KeyRelease>", lambda _e: self._layout_changed())
             if key == "row_gap":
                 self.row_gap_controls = block
         hint = self._label(self.margin_fields, "Unterer Bereich: vom Bildrand zur Schnittkante, einschließlich Text oder Logo; bei zwei Bildzeilen je Zeile.")
         hint.configure(wraplength=300, justify="left")
-        hint.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+        hint.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, ui.GAP_CONTROL))
         self.caption_gap_top_var = tk.StringVar(value="")
         self.caption_gap_bottom_var = tk.StringVar(value="")
         for row, (text, variable) in enumerate((("Textabstand oben mm", self.caption_gap_top_var),
                                                 ("Textabstand unten mm", self.caption_gap_bottom_var)), 3):
             label = self._label(self.print_precision, text)
-            label.grid(row=row * 2 - 3, column=0, sticky="ew", padx=12)
+            label.grid(row=row * 2 - 3, column=0, sticky="ew", padx=ui.INSET)
             setattr(self, "caption_gap_top_label" if row == 3 else "caption_gap_bottom_label", label)
             entry = self._entry(self.print_precision, variable, "Automatisch")
-            entry.grid(row=row * 2 - 2, column=0, sticky="ew", padx=12, pady=(3, 8))
+            entry.grid(row=row * 2 - 2, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
             entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
         automatic_hint = self._label(self.print_precision, "Leere Textabstände: automatisch nach Schriftgröße.")
         self.caption_spacing_hint = automatic_hint
         automatic_hint.configure(wraplength=300, justify="left")
-        automatic_hint.grid(row=7, column=0, sticky="ew", padx=12, pady=(0, 8))
+        automatic_hint.grid(row=7, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         self.reset_template_button = self._button(self.print_precision, "Vorlage zurücksetzen", self._reset_card_template)
-        self.reset_template_button.grid(row=8, column=0, sticky="ew", padx=12, pady=(0, 12))
+        self.reset_template_button.grid(row=8, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         self.print_precision.grid_remove()
         print_hint = self._label(self.print_controls, "Beim Drucken: 100 % / tatsächliche Größe.")
         print_hint.configure(wraplength=330)
-        print_hint.grid(row=14, column=0, sticky="ew", pady=(0, 12))
+        print_hint.grid(row=14, column=0, sticky="ew", pady=(0, ui.INSET))
 
     def _build_logo_controls(self, row):
         self.logo_var = tk.StringVar(value="")
@@ -1481,17 +1500,17 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.logo_unit_var = tk.StringVar(value="Prozent")
         self.logo_mm_var = tk.StringVar(value="4")
         self.logo_controls = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        self.logo_controls.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 12))
+        self.logo_controls.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.INSET))
         self.logo_controls.grid_columnconfigure(0, weight=1)
-        self._button(self.logo_controls, "Logo wählen …", self.choose_logo).grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        self._button(self.logo_controls, "Logo wählen …", self.choose_logo).grid(row=0, column=0, sticky="ew", pady=(0, ui.GAP_LABEL))
         self.logo_status = self._label(self.logo_controls, "Bitte ein Logo wählen.")
         self.logo_status.configure(width=330, wraplength=330, justify="left")
-        self.logo_status.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        self.logo_status.grid(row=1, column=0, sticky="ew", pady=(0, ui.GAP_CONTROL))
         self.logo_unit_menu = self._option(self.logo_controls, self.logo_unit_var, ("Prozent", "Millimeter (mm)"),
                                           lambda _v: self._layout_changed())
-        self.logo_unit_menu.grid(row=2, column=0, sticky="ew", pady=(0, 6))
+        self.logo_unit_menu.grid(row=2, column=0, sticky="ew", pady=(0, ui.GAP_LABEL))
         self.logo_mm_entry = self._entry(self.logo_controls, self.logo_mm_var, "Logohöhe in mm")
-        self.logo_mm_entry.grid(row=3, column=0, sticky="ew", pady=(0, 6))
+        self.logo_mm_entry.grid(row=3, column=0, sticky="ew", pady=(0, ui.GAP_LABEL))
         self.logo_mm_entry.bind("<KeyRelease>", lambda _e: self.schedule_preview())
         self.logo_size_label = self._label(self.logo_controls, "")
         self.logo_size_label.grid(row=4, column=0, sticky="ew")
@@ -1499,7 +1518,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             variable=self.logo_height_var, command=lambda _v: self.schedule_preview(),
             progress_color=SLIDER_PROGRESS, button_color=SLIDER_BUTTON,
             button_hover_color=SLIDER_BUTTON_HOVER, fg_color=SLIDER_TRACK)
-        self.logo_slider.grid(row=5, column=0, sticky="ew", pady=(2, 8))
+        self.logo_slider.grid(row=5, column=0, sticky="ew", pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
         hint = self._label(self.logo_controls, "Seitenverhältnis bleibt erhalten; maximal 90 % der Halbbildbreite. Eine Kopie liegt im Programmordner logos.")
         hint.configure(wraplength=330, justify="left")
         hint.grid(row=6, column=0, sticky="ew")

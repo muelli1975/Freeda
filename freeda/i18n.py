@@ -130,6 +130,8 @@ EN = {
     "Eigene Presets": "My presets", "Preset speichern …": "Save preset …",
     "Preset speichern": "Save preset", "Name des Presets": "Preset name",
     "Speichern": "Save", "Abbrechen": "Cancel",
+    "Standardeinstellungen": "Restore defaults",
+    "Standardeinstellungen wiederhergestellt": "Default settings restored",
     "Preset gespeichert": "Preset saved", "Preset geladen": "Preset loaded",
     "Bitte einen Preset-Namen eingeben.": "Please enter a preset name.",
     "Einstellungen konnten nicht gespeichert werden.": "Settings could not be saved.",

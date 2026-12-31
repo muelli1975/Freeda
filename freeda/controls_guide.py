@@ -1,4 +1,5 @@
 """Content-sized, non-blocking keyboard reference."""
+from . import ui_standard as ui
 from .resources import resource_path
 import tkinter as tk
 from tkinter import font, ttk
@@ -53,7 +54,7 @@ class GuidePanels(tk.Frame):
         self.columns = 0
         self.pending_scroll = None
         for sections in groups:
-            panel = tk.Frame(self.body, bg=SECONDARY_BG, padx=10, pady=6)
+            panel = tk.Frame(self.body, bg=SECONDARY_BG, padx=ui.INSET, pady=ui.HALF_CONTROL)
             panel.columnconfigure(1, weight=1)
             self.panels.append(panel)
             row = 0
@@ -70,7 +71,7 @@ class GuidePanels(tk.Frame):
                 for key, action in entries:
                     shortcut = tk.Label(panel, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold, justify='right',
                                         padx=0, borderwidth=0, highlightthickness=0)
-                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, 9), pady=row_padding)
+                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, ui.GAP_CONTROL), pady=row_padding)
                     description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, justify='left',
                                            padx=0, borderwidth=0, highlightthickness=0)
                     description.grid(row=row, column=1, sticky='nw', pady=row_padding)
@@ -92,8 +93,8 @@ class GuidePanels(tk.Frame):
             self.columns = columns
             for index, panel in enumerate(self.panels):
                 panel.grid(row=index // columns, column=index % columns, sticky='nsew',
-                           padx=((4, 0) if index else (0, 4)) if columns == 2 else 0,
-                           pady=(8 if index and columns == 1 else 0, 0))
+                           padx=((ui.HALF_CONTROL, 0) if index else (0, ui.HALF_CONTROL)) if columns == 2 else 0,
+                           pady=(ui.GAP_CONTROL if index and columns == 1 else 0, 0))
             for col in range(2):
                 self.body.columnconfigure(col, weight=int(col < columns),
                                           uniform='guide' if col < columns else '')
@@ -175,9 +176,9 @@ def show_guide(parent, title, groups):
     heading_font.configure(size=17, weight='bold')
     dialog.heading_font = heading_font
     heading = tk.Label(dialog, text=title, bg=PANEL_BG, fg=GOLD_LIGHT, font=heading_font)
-    heading.pack(anchor='w', padx=16, pady=(12, 8))
+    heading.pack(anchor='w', padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
     panels = GuidePanels(dialog, groups)
-    panels.pack(fill='both', expand=True, padx=14, pady=(0, 14))
+    panels.pack(fill='both', expand=True, padx=ui.INSET, pady=(0, ui.INSET))
     dialog.panels = panels
     max_width = max(200, dialog.winfo_screenwidth() - 48)
     max_height = max(150, dialog.winfo_screenheight() - 88)
