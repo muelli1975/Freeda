@@ -209,6 +209,7 @@ with tempfile.TemporaryDirectory() as directory:
                         check_help_label(app, hint, language, scale)
                         assert (app.winfo_width(),app.winfo_height()) == tuple(round(n*scale) for n in size)
                         checkbox = app.output_checkbox
+                        assert checkbox.cget("corner_radius") == 2
                         assert checkbox._text_label.winfo_reqwidth() + 28 * scale <= checkbox.winfo_width(), "Output option text clipped"
                         primary._canvas.event_generate("<Enter>")
                         app.update()
@@ -230,6 +231,25 @@ with tempfile.TemporaryDirectory() as directory:
                         guide = app.controls_guide
                         assert guide.title() == ("Tastenkürzel" if language == "Deutsch" else "Keyboard shortcuts")
                         assert app.grab_current() is None
+                        # Check each visible row without treating a wrapped description as a new shortcut.
+                        linespace = guide.panels.bold.metrics("linespace")
+                        padding = max(1, round(linespace / 8))
+                        last_bottom = None
+                        pitches = []
+                        for key, action in guide.panels.rows:
+                            assert key.winfo_ismapped() and action.winfo_ismapped()
+                            assert key.winfo_rooty() == action.winfo_rooty()
+                            assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
+                            for label in (key, action):
+                                assert int(label.grid_info()["pady"]) == padding
+                            top = key.winfo_rooty()
+                            if last_bottom is not None:
+                                assert top - last_bottom >= 2 * padding
+                                pitches.append(top - last_top)
+                            last_top = top
+                            last_bottom = top + max(key.winfo_height(), action.winfo_height())
+                        assert pitches
+                        print("F1 ROWS", language, scale, size, linespace, padding, pitches, flush=True)
                         navigation = guide.panels.rows[0][0]
                         full_key = "← / → · Bild auf / Bild ab" if language == "Deutsch" else "← / → · Page Up / Page Down"
                         assert navigation.cget("text") == full_key
