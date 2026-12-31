@@ -72,6 +72,7 @@ class GuidePanels(tk.Frame):
         self.sections = []
         self.rows = []
         self.pending_scroll = None
+        self.measuring = False
         self.body.columnconfigure(0, weight=1)
         self.body.configure(bg=SECONDARY_BG, padx=self.px(ui.INSET), pady=self.px(ui.HALF_CONTROL))
         for heading, entries in groups:
@@ -155,7 +156,7 @@ class GuidePanels(tk.Frame):
         return longest + 4 * self.px(ui.INSET) + self.px(ui.GAP_CONTROL)
 
     def schedule_scroll(self, _event=None):
-        if self.pending_scroll is None:
+        if self.pending_scroll is None and not self.measuring:
             self.pending_scroll = self.after_idle(self.update_scroll)
 
     def update_scroll(self):
@@ -163,6 +164,15 @@ class GuidePanels(tk.Frame):
         # A withdrawn canvas initially measures 1x1. Showing the scrollbar
         # then can wrap a second line which keeps the scrollbar visible.
         if self.opening or self.winfo_height() <= 1:
+            return
+        # Grid propagates each section's height one idle callback later.
+        # Do not toggle the bar using the height of the previous width.
+        self.measuring = True
+        try:
+            self.body.update_idletasks()
+        finally:
+            self.measuring = False
+        if not self.winfo_exists():
             return
         needed = self.body.winfo_reqheight() > self.winfo_height()
         reserve = self.scrollbar.winfo_reqwidth() if needed else 0
