@@ -1030,7 +1030,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.defaults_button = self._button(self.sidebar, "Standardeinstellungen", self.restore_defaults)
         self.defaults_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_SECTION))
         row += 1
-        self._label(self.sidebar, "Input", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
+        self._label(self.sidebar, "Eingabe", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
         input_buttons = ctk.CTkFrame(self.sidebar, fg_color="transparent")
         input_buttons.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_CONTROL))
@@ -1382,7 +1382,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.custom_output_label = self._label(self.sidebar, "Eigener Ausgabeordner")
         self.custom_output_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL))
         row += 1
-        self.choose_output_button = self._button(self.sidebar, "Auswählen", self.choose_output)
+        self.choose_output_button = self._button(self.sidebar, "Auswählen …", self.choose_output)
         self.choose_output_button.grid(
             row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL)
         )
@@ -2081,7 +2081,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
     def choose_output(self) -> None:
         if self._busy:
             return
-        name = filedialog.askdirectory(title=self.tr("Ausgabeordner wählen"),
+        name = filedialog.askdirectory(title=self.tr("Ausgabeordner auswählen"),
                                       initialdir=str(self.output_dir or self.program_dir / "output"))
         if name:
             self.output_dir = Path(name)

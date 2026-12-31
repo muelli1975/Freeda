@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert app._effective_output() == app.program_dir / "output"
         assert app.choose_output_button.cget("state") == "normal"
         assert app.custom_output_label.cget("text") == "Eigener Ausgabeordner"
-        assert app.choose_output_button.cget("text") == "Auswählen"
+        assert app.choose_output_button.cget("text") == "Auswählen …"
         assert app.custom_output_label.cget("text_color") == TEXT_DISABLED
         assert app.subfolders_checkbox.cget("text") == "Unterordner mitverarbeiten"
         assert app.output_checkbox.cget("text") == "Unterordner im Programmordner\nverwenden"
