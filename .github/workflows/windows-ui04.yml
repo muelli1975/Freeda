@@ -6,6 +6,20 @@ name: Freeda 1.4 · Windows UI 0.5 test only
 permissions:
   contents: read
 jobs:
+  startup:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[startup-test]')
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: muelli1975/StereoFine/.github/actions/early-start@86a4f3b7e1c8ebbc53d8da39dd2cb75f61fd4984
+      with:
+        token: ${{ github.token }}
   package-inventory:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-test]')
     runs-on: ubuntu-24.04
