@@ -58,15 +58,21 @@ def verify(mode, language):
                 break
         assert canvas.yview()[num-4] == num-4
         assert seen == expected, ("wheel", num, missing(seen))
-    for key in ("Tab","ISO_Left_Tab"):
-        app.language_menu.focus_force()
+    for key in ("<Tab>","<Shift-Tab>"):
+        app.tk.call("focus", "-force", app.language_menu)
+        order = []
         app.update()
         seen = set()
         clipped = []
         for _ in range(200):
-            app.focus_get().event_generate(f"<KeyPress-{key}>")
+            tk.Misc.event_generate(app.focus_get(), key)
             app.update()
             w = app.focus_get()
+            if w in order:
+                print("Focus trap", key, [str(a) for a in order], str(w), flush=True)
+                errors.append(("cycle",mode,language,key))
+                break
+            order.append(w)
             if w == app.language_menu:
                 break
             while w is not None and w not in expected:
