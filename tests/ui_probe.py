@@ -231,6 +231,19 @@ def _ui04_probe(root):
         finally:
             sample_bar.destroy()
             original.destroy()
+        # Include the folder button even below the current scroll position.
+        samples = data['picker_width'] = []
+        for field in walk(root):
+            if not hasattr(field, 'role') or field.cget('text') not in ('Auswählen …', 'Choose'):
+                continue
+            label = field._text_label
+            used = measure(label.cget('font'), label.cget('text'))
+            space = label_width(label)
+            samples.append([str(field.cget('text')), used, space, rect(field)])
+            if used > space or label.winfo_reqheight() > label.winfo_height() + 1:
+                data['problems'].append(['picker clip', samples[-1]])
+        if not samples:
+            data['problems'].append(['missing folder button'])
         data['complete']=True
         record()
     def sample():
