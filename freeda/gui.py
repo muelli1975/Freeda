@@ -541,6 +541,13 @@ def _bind_entry_focus(root):
 
 
 class FreedaApp(LocalisedUI, ctk.CTk):
+    def _set_scaling(self, new_widget_scaling, new_window_scaling):
+        previous = self._get_window_scaling()
+        super()._set_scaling(new_widget_scaling, new_window_scaling)
+        if sys.platform == 'win32' and previous != new_window_scaling:
+            from .window_fit import fit_after_scale
+            self.after_idle(fit_after_scale, self, new_window_scaling, (1120, 720))
+
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
         ui.install(self, ctk_theme=ctk.ThemeManager.theme)
