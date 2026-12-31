@@ -225,7 +225,7 @@ def _ui04_probe(root):
                 for seq in ('<ButtonPress-1>', '<ButtonRelease-1>'):
                     sample_bar.event_generate(seq, x=after[0] // 2, y=y)
             palette['guide'] = [style.theme_use(), before, after, ink, calls, style.layout(role)]
-            if (before != after or ink != ['#c6a95e', '#c6a95e', '#727272']
+            if (before[0] != after[0] or not all(after[2:]) or ink != ['#c6a95e', '#c6a95e', '#727272']
                     or calls != [('scroll', '-1', 'units'), ('scroll', '1', 'units')]):
                 data['problems'].append(['help scrollbar', before, after, ink, calls])
         finally:

@@ -5,7 +5,11 @@ from PIL import Image, ImageOps
 
 def load_image(path: Path) -> Image.Image:
     with Image.open(path) as source:
+        if source.format in ('AVIF', 'WEBP', 'GIF', 'PNG') and getattr(source, 'n_frames', 1) != 1:
+            raise ValueError('Ein Einzelbild wählen. / Select a still image.')
         # Pillow also handles TIFF decoders which already apply Orientation.
+        if source.mode.startswith('I;16'):
+            source = source.convert('I').point(lambda value: value * (1.0 / 257) + 0.5).convert('L')
         return ImageOps.exif_transpose(source).convert("RGB")
 
 

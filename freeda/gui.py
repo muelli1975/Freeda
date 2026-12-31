@@ -1538,7 +1538,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         if self._busy:
             return
         path = filedialog.askopenfilename(title=self.tr("Logo wählen"),
-            filetypes=[(self.tr("Bilder"), "*.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp"), (self.tr("Alle Dateien"), "*.*")])
+            filetypes=[(self.tr("Bilder"), "*.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp *.avif"), (self.tr("Alle Dateien"), "*.*")])
         if not path:
             return
         try:
@@ -2036,7 +2036,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             title=self.tr("Full-SBS-Bilder wählen"),
             initialdir=str(self.last_input_dir) if self.last_input_dir else None,
             filetypes=[
-                (self.tr("Bilder"), "*.jpg *.jpeg *.png *.tif *.tiff *.bmp *.webp"),
+                (self.tr("Bilder"), "*.jpg *.jpeg *.png *.tif *.tiff *.bmp *.webp *.avif"),
                 (self.tr("Alle Dateien"), "*.*"),
             ],
         )
@@ -2333,7 +2333,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                 (self.tr('A'), self.tr('Anaglyphenkontrolle')),
             )),
         )
-        return show_guide(self, self.tr("Tastenkürzel"), (sections,))
+        return show_guide(self, self.tr("Tastenkürzel"), sections)
 
     def _key(self, event):
         if self._busy or not shortcut_allowed(self, event):

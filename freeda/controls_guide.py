@@ -7,26 +7,30 @@ from .theme import PANEL as PANEL_BG, BG_SOFT as SECONDARY_BG, TEXT, GOLD_LIGHT,
 
 
 def _guide_scrollbar(parent, command):
+    """Use a local layout. Native Windows tracks ignore the ttk palette."""
     bar = ttk.Scrollbar(parent, orient='vertical', command=command)
     style = ttk.Style(parent)
-    # Windows visual styles paint their own arrows and ignore arrowcolor.
-    # Substitute only those two elements, keeping the native trough and thumb.
     if style.theme_use() in ('vista', 'xpnative', 'winnative'):
         width = bar.winfo_reqwidth()
-        # Tk rounds clam arrow boxes to odd pixels and alt boxes to even
-        # pixels. Match Windows exactly, including 26 px at 150% scaling.
-        source = 'clam' if width % 2 else 'alt'
-        name = 'Guide' + source + '.Vertical.TScrollbar'
-        layout = style.layout('Vertical.TScrollbar')
-        for children in (options.get('children', []) for _, options in layout):
-            for i, (element, options) in enumerate(children):
-                if element.endswith(('.uparrow', '.downarrow')):
-                    key = 'Guide' + source + '.' + element
-                    if key not in style.element_names():
-                        style.element_create(key, 'from', source, element)
-                    children[i] = (key, options)
-        style.layout(name, layout)
-        style.configure(name, arrowsize=width)
+        arrows = 'clam' if width % 2 else 'alt'
+        name = 'Guide' + arrows + '.Vertical.TScrollbar'
+
+        def element(part):
+            base = 'Vertical.Scrollbar.' + part
+            key = 'Guide' + arrows + '.' + base
+            if key not in style.element_names():
+                source = arrows if part.endswith('arrow') else 'clam'
+                style.element_create(key, 'from', source, base)
+            return key
+
+        # Preserve the element suffixes used by Tk's page, drag and arrow bindings.
+        style.layout(name, [(element('trough'), {'sticky': 'nswe', 'children': [
+            (element('uparrow'), {'side': 'top', 'sticky': 'we'}),
+            (element('downarrow'), {'side': 'bottom', 'sticky': 'we'}),
+            (element('thumb'), {'expand': True, 'sticky': 'nswe'})]})])
+        style.configure(name, arrowsize=width, width=width, gripcount=0,
+                        borderwidth=0, bordercolor=ui.BASE, troughcolor=ui.BASE,
+                        relief='flat')
         bar.configure(style=name)
     return bar
 
@@ -59,42 +63,40 @@ class GuidePanels(tk.Frame):
         self.bold.configure(weight='bold')
         self.unit = self.bold.measure('0')
         self.row_height = self.px(30)
-        row_padding = max(self.px(ui.GAP_LABEL), (self.row_height - self.bold.metrics('linespace')) // 2)
-        self.panels = []
-        self.headings = []
+        # Align the first baseline even when regular and bold have different ascents.
+        ascent = max(f.metrics('ascent') for f in (self.bold, self.text_font))
+        descent = max(f.metrics('descent') for f in (self.bold, self.text_font))
+        base = max(self.px(ui.GAP_LABEL), (self.row_height - ascent - descent) // 2)
+        def padding(face):
+            return (base + ascent - face.metrics('ascent'), base + descent - face.metrics('descent'))
+        self.sections = []
         self.rows = []
-        self.key_texts = []
-        self.columns = 0
         self.pending_scroll = None
-        for sections in groups:
-            panel = tk.Frame(self.body, bg=SECONDARY_BG, padx=self.px(ui.INSET), pady=self.px(ui.HALF_CONTROL))
+        self.body.columnconfigure(0, weight=1)
+        self.body.configure(bg=SECONDARY_BG, padx=self.px(ui.INSET), pady=self.px(ui.HALF_CONTROL))
+        for heading, entries in groups:
+            if self.sections:
+                tk.Frame(self.body, bg=BORDER, height=1).grid(
+                    sticky='ew', pady=(self.px(ui.GAP_CONTROL), self.px(ui.GAP_CONTROL) - 1))
+            panel = tk.Frame(self.body, bg=SECONDARY_BG)
+            panel.grid(sticky='ew')
             panel.columnconfigure(1, weight=1)
-            self.panels.append(panel)
-            row = 0
-            for heading, entries in sections:
-                if row:
-                    tk.Frame(panel, bg=BORDER, height=1).grid(row=row, column=0, columnspan=2,
-                                                               sticky='ew', pady=(self.px(ui.GAP_CONTROL), self.px(ui.GAP_CONTROL) - 1))
-                    row += 1
-                panel.rowconfigure(row, minsize=self.px(28) + self.px(ui.GAP_LABEL))
-                title = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, font=self.bold, padx=0, pady=0, anchor='w', justify='left')
-                title.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, self.px(ui.GAP_LABEL)))
-                title.configure(text=heading, anchor='w', justify='left')
-                self.headings.append(title)
-                row += 1
-                for key, action in entries:
-                    panel.rowconfigure(row, minsize=self.row_height)
-                    shortcut = tk.Label(panel, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold, justify='right',
-                                        padx=0, pady=0, borderwidth=0, highlightthickness=0)
-                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, self.px(ui.GAP_CONTROL)), pady=row_padding)
-                    description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, font=self.text_font, justify='left',
-                                           padx=0, pady=0, borderwidth=0, highlightthickness=0)
-                    description.grid(row=row, column=1, sticky='nw', padx=(self.px(ui.GAP_CONTROL), 0), pady=row_padding)
-                    shortcut.configure(text=key)
-                    description.configure(text=action)
-                    self.rows.append((shortcut, description))
-                    self.key_texts.append(key)
-                    row += 1
+            panel.rowconfigure(0, minsize=self.px(28) + self.px(ui.GAP_LABEL))
+            title = tk.Label(panel, text=heading, bg=SECONDARY_BG, fg=TEXT, font=self.bold,
+                             padx=0, pady=0, borderwidth=0, anchor='w', justify='left')
+            title.grid(row=0, column=0, columnspan=2, sticky='w', pady=(0, self.px(ui.GAP_LABEL)))
+            rows = []
+            for row, (text, action) in enumerate(entries, 1):
+                panel.rowconfigure(row, minsize=self.row_height)
+                key = tk.Label(panel, text=text, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold,
+                               justify='right', padx=0, pady=0, borderwidth=0, highlightthickness=0)
+                key.grid(row=row, column=0, sticky='ne', padx=(0, self.px(ui.GAP_CONTROL)), pady=padding(self.bold))
+                label = tk.Label(panel, text=action, bg=SECONDARY_BG, fg=TEXT, font=self.text_font,
+                                 justify='left', padx=0, pady=0, borderwidth=0, highlightthickness=0)
+                label.grid(row=row, column=1, sticky='nw', padx=(self.px(ui.GAP_CONTROL), 0), pady=padding(self.text_font))
+                self.rows.append((key, label))
+                rows.append((key, label, text))
+            self.sections.append((title, rows))
         # A withdrawn Windows toplevel can send its provisional width before
         # the requested geometry. Do not measure wrapped rows at that width.
         self.opening = True
@@ -108,31 +110,16 @@ class GuidePanels(tk.Frame):
         if not self.opening:
             # Measure at the full viewport first, including after widening a
             # previously scrollable guide. The bar must not cause its own overflow.
-            self.arrange(event.width, event.width)
+            self.arrange(event.width)
 
     def px(self, logical):
         return round(logical * self.scale)
 
-    def arrange(self, canvas_width, viewport_width):
-        # Use the full viewport to keep the breakpoint stable when the scrollbar appears.
-        columns = 2 if len(self.panels) > 1 and viewport_width >= max(self.px(820), 84 * self.unit) else 1
-        if self.columns != columns:
-            self.columns = columns
-            for index, panel in enumerate(self.panels):
-                panel.grid(row=index // columns, column=index % columns, sticky='nsew',
-                           padx=((self.px(ui.HALF_CONTROL), 0) if index else (0, self.px(ui.HALF_CONTROL))) if columns == 2 else 0,
-                           pady=(self.px(ui.GAP_CONTROL) if index and columns == 1 else 0, 0))
-            for col in range(2):
-                self.body.columnconfigure(col, weight=int(col < columns),
-                                          uniform='guide' if col < columns else '')
-        width = max(60, (canvas_width - 2 * self.px(ui.HALF_CONTROL) * (columns - 1)) // columns
-                    - 2 * self.px(ui.INSET))
+    def arrange(self, canvas_width):
+        width = max(60, canvas_width - 2 * self.px(ui.INSET))
         available = width - 2 * self.px(ui.GAP_CONTROL) - 2
-        for heading in self.headings:
+        for heading, rows in self.sections:
             heading.configure(wraplength=width)
-        for panel in self.panels:
-            rows = [(key, action, text) for (key, action), text in zip(self.rows, self.key_texts)
-                    if key.master is panel]
             limit = max(self.unit * 6, available - self.unit * 12)
             rendered = [self.shortcut_lines(text, limit) for _, _, text in rows]
             keys = max((self.bold.measure(line) for text in rendered for line in text.splitlines()), default=0)
@@ -160,16 +147,12 @@ class GuidePanels(tk.Frame):
 
     def preferred_width(self):
         longest = 0
-        for panel in self.panels:
-            rows = [(self.bold.measure(text), self.text_font.measure(action.cget('text')))
-                    for (key, action), text in zip(self.rows, self.key_texts) if key.master is panel]
-            keys = max((key for key, _ in rows), default=0)
-            actions = max((action for _, action in rows), default=0)
-            # Long explanatory paragraphs can wrap. Short commands should fit on one line.
-            longest = max(longest, keys + min(actions, self.px(420)))
-        panel_width = longest + 2 * (self.px(ui.INSET) + self.px(ui.GAP_CONTROL)) + self.px(ui.GAP_CONTROL)
-        return (len(self.panels) * panel_width + (len(self.panels) - 1) * 2 * self.px(ui.HALF_CONTROL)
-                + 2 * self.px(ui.INSET))
+        for heading, rows in self.sections:
+            keys = max((self.bold.measure(text) for _, _, text in rows), default=0)
+            actions = max((self.text_font.measure(label.cget('text')) for _, label, _ in rows), default=0)
+            longest = max(longest, keys + 2 * self.px(ui.GAP_CONTROL) + actions,
+                          self.bold.measure(heading.cget('text')))
+        return longest + 4 * self.px(ui.INSET) + self.px(ui.GAP_CONTROL)
 
     def schedule_scroll(self, _event=None):
         if self.pending_scroll is None:
@@ -191,7 +174,7 @@ class GuidePanels(tk.Frame):
         self.canvas.place_configure(width=-reserve)
         width = max(1, self.winfo_width() - reserve)
         if int(float(self.canvas.itemcget(self.window_item, 'width'))) != width:
-            self.arrange(width, self.winfo_width())
+            self.arrange(width)
         self.canvas.configure(scrollregion=self.canvas.bbox(self.window_item))
 
     def destroy(self):
@@ -237,7 +220,7 @@ def show_guide(parent, title, groups):
     max_height = max(150, dialog.winfo_screenheight() - px(88))
     width = min(max_width, max(px(400), panels.preferred_width()))
     view = width - 2 * inset
-    panels.arrange(view, view)
+    panels.arrange(view)
     dialog.update_idletasks()
     height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight()
                  + 2 * inset + px(ui.GAP_CONTROL) + px(ui.GAP_LABEL))
@@ -254,7 +237,7 @@ def show_guide(parent, title, groups):
     # Keep the native window transparent until both are settled.
     dialog.deiconify()
     dialog.update_idletasks()
-    panels.arrange(panels.winfo_width(), panels.winfo_width())
+    panels.arrange(panels.winfo_width())
     dialog.update_idletasks()
     panels.opening = False
     panels.update_scroll()

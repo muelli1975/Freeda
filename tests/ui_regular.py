@@ -175,3 +175,6 @@ if __name__=='__main__':
         scale(96)
     require(checked(archive,APP,VERSION,digest(exe))==build,'package changed')
     require(len(rows)==6 and all(not r.get('failure') and r['exit']==0 for r in rows),'regular checks incomplete')
+    # Independent widget check in a clean process after the ordinary EXE checks.
+    import subprocess, sys
+    subprocess.run([sys.executable, str(Path(__file__).with_name('test_guide_layout.py'))], check=True)

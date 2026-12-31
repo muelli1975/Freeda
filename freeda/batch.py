@@ -15,7 +15,7 @@ from .models import BatchItem, Crop, PrintRenderOptions, WebRenderOptions
 from .print_render import render_print
 from .render import render_web, save_render
 
-SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}
+SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp", ".avif"}
 
 
 def discover_files(paths: Iterable[Path], *, recursive: bool = True,

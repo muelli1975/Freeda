@@ -245,10 +245,13 @@ with tempfile.TemporaryDirectory() as directory:
                         assert guide.panels.body.winfo_width() == guide.panels.canvas.winfo_width()
                         for key, action in guide.panels.rows:
                             assert key.winfo_ismapped() and action.winfo_ismapped()
-                            assert key.winfo_rooty() == action.winfo_rooty()
+                            normal = guide.panels.text_font
+                            assert key.winfo_rooty() + guide.panels.bold.metrics('ascent') == (
+                                action.winfo_rooty() + normal.metrics('ascent'))
                             assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
                             for label in (key, action):
-                                assert int(label.grid_info()["pady"]) == padding
+                                margins = label.tk.splitlist(label.grid_info()["pady"])
+                                assert min(map(int, margins)) >= guide.panels.px(4)
                                 assert label.winfo_height() <= linespace + 1, (label.cget("text"), label.winfo_height())
                                 assert label.winfo_width() >= label.winfo_reqwidth()
                             assert action.winfo_rootx() - key.winfo_rootx() - key.winfo_width() >= guide.panels.px(16) - 1
@@ -261,6 +264,8 @@ with tempfile.TemporaryDirectory() as directory:
                             last_bottom = top + max(key.winfo_height(), action.winfo_height())
                         assert pitches and min(pitches) == pitch, (pitches, pitch)
                         print("F1 ROWS", language, scale, size, linespace, padding, pitches, flush=True)
+                        actions = [item.winfo_rootx() for _, item in guide.panels.rows]
+                        assert len(set(actions[1:])) == 1 and actions[1] < actions[0]
                         navigation = guide.panels.rows[0][0]
                         full_key = "← / → · Bild auf / Bild ab" if language == "Deutsch" else "← / → · Page Up / Page Down"
                         assert navigation.cget("text") == full_key
@@ -275,6 +280,16 @@ with tempfile.TemporaryDirectory() as directory:
                             assert ("Strg" if language == "Deutsch" else "Ctrl") in keys[1]
                         else:
                             assert keys[1:] == ["P", "X", "A"]
+                        initial = guide.geometry()
+                        guide.geometry("340x170")
+                        app.update()
+                        guide.panels.canvas.yview_moveto(1)
+                        app.update()
+                        assert guide.panels.canvas.yview()[1] >= 0.99
+                        guide.geometry(initial)
+                        app.update()
+                        assert not guide.panels.scrollbar.winfo_ismapped()
+                        assert guide.panels.canvas.winfo_width() == guide.panels.winfo_width()
                         print("HELP CHECKED", name, flush=True)
                         guide.destroy()
                         assert secondary.cget("state") == "disabled"
