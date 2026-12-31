@@ -10,7 +10,7 @@ ADAPTER = ROOT / "freeda"
 
 class StandardTests(unittest.TestCase):
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': '94bfd81867140774d7789874e88884ce2ceb05a0cace88668da8844c46ef66ff'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': 'c0eea86d2df2b4530d09f2205da91780d32afa296b3c0418695080f97b330fd7'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 

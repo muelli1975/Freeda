@@ -32,7 +32,12 @@ def focus_target(app, widget):
     start = time.monotonic()
     # CTkButton.focus_force() redirects to a label that can be remapped as
     # text or scale changes. Target the frame used by Tab and its bindings.
-    gui.tk.Misc.focus_force(widget)
+    # Bare Xvfb has no window manager to grant initial focus. Once this
+    # window is active, use the same local focus transfer as Tk traversal.
+    if app.focus_displayof() is None:
+        gui.tk.Misc.focus_force(widget)
+    else:
+        gui.tk.Misc.focus_set(widget)
     while True:
         app.update()
         owner = app.focus_get()
