@@ -33,7 +33,7 @@ jobs:
         persist-credentials: false
         path: checks
         repository: muelli1975/StereoFine
-        ref: 904681470d8841a0b576007131139d88632d6fcf
+        ref: f7abdb87eec78bd7f8712b247bca855a0f790de3
         sparse-checkout-cone-mode: false
         sparse-checkout: |
           /tests/package_manifest.py
