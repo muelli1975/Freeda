@@ -19,7 +19,7 @@ jobs:
         persist-credentials: false
         path: checks
         repository: muelli1975/StereoFine
-        ref: 8b1fac1595ad251b73db374cc2c3ad3895f0abde
+        ref: 49ccfd09de15036af57c8e78d543613c8273fb6e
         sparse-checkout-cone-mode: false
         sparse-checkout: |
           /tests/package_manifest.py
@@ -65,6 +65,7 @@ jobs:
       with:
         persist-credentials: false
     - run: python3 tests/test_ui_actions.py -v
+    - run: python3 tests/test_package_notices.py -v
     - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py
 
   windows-test:
@@ -138,3 +139,38 @@ jobs:
         retention-days: 14
         compression-level: 0
       if: always()
+    - name: Load the pinned read-only package checks
+      if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: muelli1975/StereoFine
+        ref: 49ccfd09de15036af57c8e78d543613c8273fb6e
+        path: .inventory/checks
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/package_manifest.py
+          /tests/package_build_inventory.py
+          /tests/package_references.json
+    - name: Locate consumers in the predecessor source tree
+      if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: 89d5fb222e3a5cda45b4907a8906e8b77a81298a
+        path: .inventory/previous
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '**/*.py'
+    - name: Compare files, sizes and notices in the authenticated archives
+      if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python .inventory/checks/tests/package_build_inventory.py "Windows_x64" "ui-package/*.zip" --licenses
+    - uses: actions/upload-artifact@v4
+      if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
+      with:
+        name: ${{ github.event.repository.name }}-Windows_x64-contents
+        path: inventory.json.gz
+        retention-days: 7
+        if-no-files-found: error
+        compression-level: 0

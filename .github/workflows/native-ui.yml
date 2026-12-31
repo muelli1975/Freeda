@@ -138,5 +138,40 @@ jobs:
     - name: Check family UI colors, settings and scaling
       if: runner.os == 'Linux'
       run: xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
+    - name: Load the pinned read-only package checks
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: muelli1975/StereoFine
+        ref: 49ccfd09de15036af57c8e78d543613c8273fb6e
+        path: .inventory/checks
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/package_manifest.py
+          /tests/package_build_inventory.py
+          /tests/package_references.json
+    - name: Locate consumers in the predecessor source tree
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: 89d5fb222e3a5cda45b4907a8906e8b77a81298a
+        path: .inventory/previous
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '**/*.py'
+    - name: Compare files, sizes and notices in the authenticated archives
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python .inventory/checks/tests/package_build_inventory.py "${{ matrix.label }}" "release/Freeda_1.4_${{ matrix.label }}.*" --licenses
+    - uses: actions/upload-artifact@v4
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      with:
+        name: ${{ github.event.repository.name }}-${{ matrix.label }}-contents
+        path: inventory.json.gz
+        retention-days: 7
+        if-no-files-found: error
+        compression-level: 0
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[native-ui-test]')
     timeout-minutes: 60
