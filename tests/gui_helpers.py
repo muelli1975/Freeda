@@ -2,6 +2,13 @@
 import time
 
 
+def dispose_test_window(app):
+    """Stop this test's Tcl timers before the next root runs the event loop."""
+    for job in app.tk.splitlist(app.tk.call("after", "info")):
+        app.tk.call("after", "cancel", job)
+    app.destroy()
+
+
 def wait_for_job(app, timeout=40):
     deadline = time.monotonic() + timeout
     def poll():

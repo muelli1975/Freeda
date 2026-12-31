@@ -10,7 +10,7 @@ from PIL import Image, ImageGrab
 from freeda.gui import FreedaApp, CropDialog
 from freeda.models import LayoutMode
 import customtkinter as ctk
-from gui_helpers import assert_family_palette
+from gui_helpers import assert_family_palette, dispose_test_window
 
 
 def wait(app, condition):
@@ -121,7 +121,7 @@ with tempfile.TemporaryDirectory() as folder:
                 app.update()
         ctk.set_widget_scaling(1.)
         ctk.set_window_scaling(1.)
-    finally:app.destroy()
+    finally:dispose_test_window(app)
     restarted=FreedaApp(settings_path=settings_path,language='en')
     restarted.update()
     try:
@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory() as folder:
         dialog.grid_checkbox.toggle()
         assert dialog.grid_var.get() is True and restarted.crop_grid is True
         dialog._cancel();restarted.update()
-    finally:restarted.destroy()
+    finally:dispose_test_window(restarted)
     restarted=FreedaApp(settings_path=settings_path,language='en')
     restarted.update()
     try:
@@ -148,7 +148,7 @@ with tempfile.TemporaryDirectory() as folder:
         restarted.update()
         assert dialog.grid_var.get() is True
         dialog._cancel();restarted.update()
-    finally:restarted.destroy()
+    finally:dispose_test_window(restarted)
     for invalid in ('unknown', ['anaglyph']):
         settings_path.write_text(json.dumps({'crop_view':invalid,'crop_grid':invalid}),encoding='utf-8')
         app=FreedaApp(settings_path=settings_path,language='en')
@@ -160,5 +160,5 @@ with tempfile.TemporaryDirectory() as folder:
             app.update()
             assert dialog.view=='cross' and dialog.grid_var.get() is True
             dialog._cancel();app.update()
-        finally:app.destroy()
+        finally:dispose_test_window(app)
 print('Remembered crop views and grid on/off across images/restarts, stable crop/export, P-X-A and navigation focus guards passed')

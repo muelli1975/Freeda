@@ -9,6 +9,26 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
+  crop-restarts:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[crop-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: python -m pip install -r requirements-lock.txt
+    - name: Check crop restarts, feedback and delayed Tcl callback errors
+      shell: bash
+      run: |
+        set -euo pipefail
+        for file in gui_views_smoke gui_feedback_smoke; do
+          xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_gui.py tests/$file.py 2>&1 | tee "$RUNNER_TEMP/$file.log" | sed '/CROP_REVIEW_JSON/d'
+          if grep -E 'invalid command name|Exception in Tkinter callback' "$RUNNER_TEMP/$file.log"; then exit 1; fi
+        done
   identity:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[identity-test]')
     runs-on: ubuntu-24.04

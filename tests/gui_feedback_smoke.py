@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PIL import Image
-from gui_helpers import wait_for_job
+from gui_helpers import wait_for_job, dispose_test_window
 from freeda.gui import FreedaApp
 import freeda.gui as gui
 from freeda.batch import discover_files
@@ -275,13 +275,7 @@ try:
             assert reloaded._print_options().bleed_mm == 2.5
             assert reloaded._print_options().caption_size_percent == 5
         finally:
-            # Dispose of timers owned by this test interpreter before starting another.
-            for job in reloaded.tk.splitlist(reloaded.tk.call("after", "info")):
-                reloaded.tk.call("after", "cancel", job)
-            reloaded.destroy()
+            dispose_test_window(reloaded)
         print("GUI feedback, DE/EN switches, custom bleed, caption size, real web/print exports and cancellation passed")
 finally:
-    # Dispose of timers owned by this test interpreter before starting another.
-    for job in app.tk.splitlist(app.tk.call("after", "info")):
-        app.tk.call("after", "cancel", job)
-    app.destroy()
+    dispose_test_window(app)
