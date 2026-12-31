@@ -8,6 +8,45 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
+  busy-cycles:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[busy-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Prepare the same Linux desktop and pinned libraries
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core gdb
+        python -m pip install -r requirements-build.txt
+        python scripts/prepare_exiftool.py
+    - name: Exercise repeated lock and unlock transitions with native backtraces on failure
+      shell: bash
+      run: |
+        set -euo pipefail
+        python - <<'PY'
+        import tkinter, customtkinter as c, inspect
+        print(tkinter.Tcl().eval("info patchlevel"), c.__version__)
+        print(inspect.getsource(c.CTkOptionMenu._draw))
+        PY
+        export DEBUGINFOD_URLS=
+        for iteration in $(seq 1 8); do
+          echo "Freeda UI pass $iteration"
+          log="$RUNNER_TEMP/gui-$iteration.log"
+          xvfb-run -a -s "-screen 0 2560x1920x24" gdb -nx -batch \
+            -ex 'set pagination off' -ex 'set print thread-events off' -ex 'run' \
+            -ex 'thread apply all bt 22' -ex 'continue' \
+            --args python -u -X faulthandler scripts/check_family_ui.py > "$log" 2>&1 || true
+          cat "$log"
+          grep -q 'exited normally' "$log"
+          grep -q 'restart restores language' "$log"
+          if grep -Eq 'received signal|Exception in Tkinter callback|invalid command name|Fatal Python error' "$log"; then exit 1; fi
+        done
   desktop-tests:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[control-test]')
     runs-on: ubuntu-24.04
