@@ -54,7 +54,7 @@ jobs:
   unix:
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(contains(github.event.head_commit.message, '[apple-check]') && '{"include":[{"runner":"macos-26","label":"macOS_AppleSilicon"}]}' || contains(github.event.head_commit.message, '[linux-only]') && '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"}]}' || '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"},{"runner":"macos-15","label":"macOS_AppleSilicon"},{"runner":"macos-15-intel","label":"macOS_Intel"}]}') }}
+      matrix: ${{ fromJSON(contains(github.event.head_commit.message, '[intel-restarts]') && '{"include":[{"runner":"macos-15-intel","label":"macOS_Intel"}]}' || contains(github.event.head_commit.message, '[apple-check]') && '{"include":[{"runner":"macos-26","label":"macOS_AppleSilicon"}]}' || contains(github.event.head_commit.message, '[linux-only]') && '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"}]}' || '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"},{"runner":"macos-15","label":"macOS_AppleSilicon"},{"runner":"macos-15-intel","label":"macOS_Intel"}]}') }}
     runs-on: ${{ matrix.runner }}
     steps:
     - uses: actions/checkout@v4
@@ -80,6 +80,7 @@ jobs:
     - name: macOS binary startup
       if: runner.os == 'macOS'
       run: |
+        touch "$RUNNER_TEMP/freeda-mac-start"
         python scripts/smoke_binary.py dist/Freeda.app/Contents/MacOS/Freeda
         python scripts/check_packaged_tools.py dist/Freeda.app/Contents/MacOS/Freeda
     - name: Collect the exact archive and record its checksum
@@ -143,6 +144,36 @@ jobs:
         app: Freeda
         target: ${{ steps.package.outputs.target }}
         sha256: ${{ steps.stage.outputs.sha256 }}
+    - name: Load the same desktop checks for repeated Intel launches
+      if: runner.os == 'macOS' && contains(github.event.head_commit.message, '[intel-restarts]')
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: muelli1975/StereoFine
+        ref: b3d0e7c9ef0d1bfaf5a1bc587c8c7c71a81f6245
+        persist-credentials: false
+        path: desktop-checks
+        sparse-checkout: .github/actions/release-desktop
+    - name: Exercise six more launches from the verified archive without rebuilding
+      if: runner.os == 'macOS' && contains(github.event.head_commit.message, '[intel-restarts]')
+      timeout-minutes: 10
+      env:
+        APP: Freeda
+        CHECK_NATIVE_INPUT: '1'
+      run: |
+        set -euo pipefail
+        (cd unix-test && shasum -a 256 -c SHA256SUMS.txt && test "$(cat SOURCE.txt)" = "$GITHUB_SHA")
+        folder="$RUNNER_TEMP/Freeda restart"
+        ditto -x -k unix-test/Freeda_1.4_macOS_Intel.zip "$folder"
+        exe=$(find "$folder" -type f -path '*/Contents/MacOS/Freeda')
+        test -x "$exe"
+        shasum -a 256 "$exe"
+        for run in 1 2 3 4 5 6; do
+          python desktop-checks/.github/actions/release-desktop/unix.py "$exe" "desktop-evidence/repetition-$run"
+        done
+    - name: Reject new Freeda crash reports even if the launcher returned zero
+      if: always() && runner.os == 'macOS'
+      run: |
+        python tests/check_macos_reports.py "$RUNNER_TEMP/freeda-mac-start"
     - uses: actions/upload-artifact@v4
       if: always()
       with:
