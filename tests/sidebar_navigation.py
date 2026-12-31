@@ -19,7 +19,10 @@ def controls(root):
             continue
         if isinstance(w, (ctk.CTkButton, ctk.CTkOptionMenu, ctk.CTkCheckBox, ctk.CTkEntry,
                           ctk.CTkSlider, ctk.CTkSegmentedButton)):
-            if w.cget("state") != "disabled":
+            state = (next(child.cget("state") for child in w.winfo_children()
+                          if isinstance(child, ctk.CTkButton))
+                     if isinstance(w, ctk.CTkSegmentedButton) else w.cget("state"))
+            if state != "disabled":
                 yield w
         else:
             yield from controls(w)

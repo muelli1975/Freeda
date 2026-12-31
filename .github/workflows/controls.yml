@@ -37,6 +37,8 @@ jobs:
         echo "REFERENCE_SOURCE=$source_dir" >> "$GITHUB_ENV"
     - name: Compare Web and Print output with the 1.3 Linux package
       run: python -IB tests/compare_render.py "$REFERENCE_SOURCE"
+    - name: Prepare the pinned ExifTool integration
+      run: python scripts/prepare_exiftool.py
     - name: Run desktop tests with a display and reject skipped cases
       if: always() && runner.os == 'Linux'
       run: |
