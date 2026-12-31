@@ -20,6 +20,20 @@ jobs:
     - uses: muelli1975/StereoFine/.github/actions/early-start@2697072b7efe6815bb30a3b27fc5d970f54bd5f0
       with:
         token: ${{ github.token }}
+  navigation:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[navigation-test]')
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: muelli1975/StereoFine/.github/actions/package-navigation@236e22e537a1ea75b8866be0e32f6fd7c0605f2a
+      with:
+        token: ${{ github.token }}
   package-inventory:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-test]')
     runs-on: ubuntu-24.04
