@@ -250,7 +250,7 @@ with tempfile.TemporaryDirectory() as directory:
                                 action.winfo_rooty() + normal.metrics('ascent'))
                             assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
                             for label in (key, action):
-                                margins = label.tk.splitlist(label.grid_info()["pady"])
+                                margins = [label.tk.call("lindex", label.grid_info()["pady"], i) for i in (0, "end")]
                                 assert min(map(int, margins)) >= guide.panels.px(4)
                                 assert label.winfo_height() <= linespace + 1, (label.cget("text"), label.winfo_height())
                                 assert label.winfo_width() >= label.winfo_reqwidth()

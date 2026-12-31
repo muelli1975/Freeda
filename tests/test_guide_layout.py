@@ -10,9 +10,10 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
 from freeda.controls_guide import _guide_scrollbar, ui
 
 
-@unittest.skipUnless(sys.platform == 'win32', 'Windows native ttk')
 class GuideTests(unittest.TestCase):
     def test_drawn_scrollbar(self):
+        # Run the same control and bindings on X11 and Aqua. Only the
+        # Windows worker captures the native desktop to check its pixels.
         from PIL import ImageGrab
         root = tk.Tk()
         self.addCleanup(root.destroy)
@@ -30,14 +31,18 @@ class GuideTests(unittest.TestCase):
         left, top = bar.winfo_rootx(), bar.winfo_rooty()
         root.after(200)
         root.update()
-        region = ImageGrab.grab((left, top, left + bar.winfo_width(), top + bar.winfo_height()))
         rows = {}
-        for y in range(region.height):
+        for y in range(bar.winfo_height()):
             rows.setdefault(bar.identify(x, y).split('.')[-1], []).append(y)
-        track = [region.getpixel((x, y))[:3] for y in rows['trough']]
-        self.assertGreater(track.count((24, 24, 24)), .8 * len(track))
         thumb = rows['thumb'][len(rows['thumb']) // 2]
-        self.assertIn(region.getpixel((x, thumb))[:3], [(85,)*3, (115,)*3])
+        if sys.platform == 'win32':
+            region = ImageGrab.grab((left, top, left + bar.winfo_width(), top + bar.winfo_height()))
+            track = [region.getpixel((x, y))[:3] for y in rows['trough']]
+            self.assertGreater(track.count((24, 24, 24)), .8 * len(track))
+            self.assertIn(region.getpixel((x, thumb))[:3], [(85,)*3, (115,)*3])
+        if 'uparrow' not in rows and root.tk.call('tk', 'windowingsystem') == 'aqua':
+            self.assertTrue(rows['trough'])
+            return
         for name in ('uparrow', 'downarrow'):
             y = rows[name][len(rows[name]) // 2]
             bar.event_generate('<ButtonPress-1>', x=x, y=y)
