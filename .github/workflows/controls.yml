@@ -81,6 +81,8 @@ jobs:
         echo "REFERENCE_SOURCE=$source_dir" >> "$GITHUB_ENV"
     - name: Compare Web and Print output with the 1.3 Linux package
       run: python -IB tests/compare_render.py "$REFERENCE_SOURCE"
+    - name: Compare 1.3 and 1.4 GUI preferences and existing presets on restart
+      run: xvfb-run -a -s "-screen 0 2560x1920x24" python -IB tests/compare_preferences.py "$REFERENCE_SOURCE"
     - name: Prepare the pinned ExifTool integration
       run: python scripts/prepare_exiftool.py
     - name: Run desktop tests with a display and reject skipped cases
