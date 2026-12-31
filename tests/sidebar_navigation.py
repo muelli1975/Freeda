@@ -74,8 +74,7 @@ def verify(mode, language):
     app.mode_var.set(mode)
     app._mode_changed(mode)
     app.update()
-    if os.environ.get("SIDEBAR_BURST") == "1":
-        check_output_focus()
+    check_output_focus()
     expected = set(controls(app.sidebar))
     assert len(expected) >= 15
     label = lambda w: (w.__class__.__name__, str(w), getattr(w, "_text", ""))

@@ -32,7 +32,6 @@ jobs:
     - name: Check rapid Tab traversal after scrolling, independently of rendering checks
       env:
         DESKTOP: ${{ matrix.desktop }}
-        SIDEBAR_BURST: '1'
         SIDEBAR_PASSES: '4'
       run: |
         set -euo pipefail
