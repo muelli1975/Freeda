@@ -82,7 +82,7 @@ def colors(button, state):
     # Confirm the drawn edge, solid fill and text region in the actual desktop.
     x,y = canvas.winfo_rootx(),canvas.winfo_rooty()
     image = ImageGrab.grab((x,y,x+canvas.winfo_width(),y+canvas.winfo_height())).convert('RGB')
-    pixels = set(image.getdata())
+    pixels = {rgb for count,rgb in image.getcolors(image.width * image.height)}
     def rgb(value):
         return tuple(bytes.fromhex(value[1:]))
     assert rgb(border) in pixels and rgb(background) in pixels, (state, border, background)

@@ -79,13 +79,7 @@ from .theme import (
     SLIDER_BUTTON_HOVER,
     SLIDER_PROGRESS,
     SLIDER_TRACK,
-    START_BG,
-    START_BORDER,
-    START_DISABLED_BG,
-    START_DISABLED_BORDER,
-    START_DISABLED_TEXT,
     START_HOVER_BG,
-    START_HOVER_BORDER,
     START_HOVER_TEXT,
     START_TEXT,
     TEXT,
@@ -682,16 +676,13 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             command=command,
             corner_radius=RADIUS_CONTROL,
             role="start" if primary else role,
-            fg_color=START_BG if primary else BUTTON_BG,
-            hover_color=START_HOVER_BG if primary else BUTTON_HOVER,
+            fg_color=BUTTON_BG,
+            hover_color=BUTTON_HOVER,
             border_width=BORDER_WIDTH,
-            border_color=START_BORDER if primary else BORDER,
-            text_color=START_TEXT if primary else TEXT,
+            border_color=BORDER,
+            text_color=TEXT,
             text_color_disabled=TEXT_DISABLED,
         )
-        if primary:
-            button.bind("<Enter>", lambda _e: self.after_idle(self._set_start_button_hover), add="+")
-            button.bind("<Leave>", lambda _e: self.after_idle(self._set_start_button_normal), add="+")
         return button
 
     def _entry(self, parent, variable, placeholder=""):
@@ -940,39 +931,6 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._aspect_changed(self.aspect_var.get(), clear=False)
         self._refresh_layout_controls()
         self._set_text(self.status, "Preset geladen")
-
-    def _set_start_button_normal(self) -> None:
-        if not hasattr(self, "start_button"):
-            return
-        if self.start_button.cget("state") == "disabled":
-            self._set_start_button_disabled()
-            return
-        self.start_button.configure(
-            fg_color=START_BG,
-            hover_color=START_HOVER_BG,
-            text_color=START_TEXT,
-            border_color=START_BORDER,
-        )
-
-    def _set_start_button_hover(self) -> None:
-        if not hasattr(self, "start_button") or self.start_button.cget("state") == "disabled":
-            return
-        self.start_button.configure(
-            fg_color=START_HOVER_BG,
-            hover_color=START_HOVER_BG,
-            text_color=START_HOVER_TEXT,
-            border_color=START_HOVER_BORDER,
-        )
-
-    def _set_start_button_disabled(self) -> None:
-        if not hasattr(self, "start_button"):
-            return
-        self.start_button.configure(
-            fg_color=START_DISABLED_BG,
-            hover_color=START_DISABLED_BG,
-            text_color=START_DISABLED_TEXT,
-            border_color=START_DISABLED_BORDER,
-        )
 
     def _sidebar_separator(self, parent, row):
         # A native frame keeps the 1 px rule visible under Tk scaling.
@@ -1702,7 +1660,6 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._refresh_output()
         self._refresh_start()
         self._refresh_preview_note()
-        self._set_start_button_normal()
         self._refresh_layout_controls()
         self.schedule_preview()
 
@@ -2100,7 +2057,6 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._set_text(self.start_button, text)
         self.start_button.configure(state="disabled" if self._busy or not self.items or self._logo_pending() else "normal")
         self._refresh_navigation()
-        self._set_start_button_normal()
 
     def _export_targets(self, output_format):
         output = self._effective_output()
@@ -2413,10 +2369,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.cancel_button.configure(state="normal" if busy else "disabled")
         self._refresh_output()
         self._refresh_start()
-        if busy:
-            self._set_start_button_disabled()
-        else:
-            self._set_start_button_normal()
+        if not busy:
             self.schedule_preview()
 
     def start_batch(self) -> None:
