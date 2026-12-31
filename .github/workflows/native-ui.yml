@@ -106,13 +106,20 @@ jobs:
         path: desktop-evidence/
         retention-days: 1
         if-no-files-found: warn
+    - name: Restore the interpreter containing the verified build dependencies
+      if: always() && steps.package.outcome == 'success'
+      uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
     - name: Unit tests
       if: always() && steps.package.outcome == 'success'
-      run: python -m unittest discover -s tests -p 'test_*.py'
+      run: python -c "import customtkinter" && python -m unittest discover -s tests -p 'test_*.py'
     - name: Linux desktop crop and export checks
       if: always() && runner.os == 'Linux' && steps.package.outcome == 'success'
       run: |
         xvfb-run -a python scripts/check_gui.py tests/gui_feedback_smoke.py
+        xvfb-run -a python scripts/check_gui.py tests/gui_navigation_smoke.py
+        xvfb-run -a python scripts/check_gui.py tests/gui_long_names_smoke.py
         xvfb-run -a python scripts/check_gui.py tests/gui_web_crop_smoke.py
         xvfb-run -a python scripts/check_gui.py tests/gui_remember_crops_smoke.py
         xvfb-run -a python scripts/check_gui.py tests/gui_print_fill_smoke.py
