@@ -545,8 +545,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         previous = self._get_window_scaling()
         super()._set_scaling(new_widget_scaling, new_window_scaling)
         if sys.platform == 'win32' and previous != new_window_scaling:
-            from .window_fit import fit_after_scale
-            self.after_idle(fit_after_scale, self, new_window_scaling, (1120, 720))
+            from .window_fit import schedule_fit
+            schedule_fit(self, new_window_scaling, (1120, 720))
 
     def __init__(self, *, language=None, settings_path=None, program_dir=None) -> None:
         super().__init__(fg_color=BG_MAIN)
@@ -675,6 +675,9 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._poll_job = self.after(30, self._poll_events)
 
         self.update_idletasks()
+        if sys.platform == "win32":
+            from .window_fit import track_normal_window
+            track_normal_window(self)
         self.deiconify()
         self.update()
         if sys.platform.startswith("linux"):
