@@ -133,6 +133,8 @@ with tempfile.TemporaryDirectory() as tmp:
         app.mode_selector.set("Print")
         app._mode_changed("Print")
         assert app.print_export_format_menu.cget("values") == ["JPEG 90", "JPEG 95", "PNG"]
+        from freeda.config import WEB_OUTPUT_FORMATS
+        assert list(WEB_OUTPUT_FORMATS) == ["JPEG 90", "JPEG 95", "PNG", "AVIF", "WebP Standard", "WebP verlustfrei"]
         assert app._output_format() == OutputFormat.PNG
         app.mode_selector.set("Web")
         app._mode_changed("Web")
