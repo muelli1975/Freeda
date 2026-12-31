@@ -29,7 +29,7 @@ class CornerTests(unittest.TestCase):
                     target = Path(tmp)/f"{kind}_{output.value}"
                     save_render(image,target,output,background_color="#ffffff" if kind=="print" else "#000000")
                     with Image.open(target.with_suffix(output.suffix)) as saved:
-                        if output != OutputFormat.JPEG:
+                        if not output.is_jpeg:
                             self.assertEqual(saved.mode,"RGBA")
                             self.assertEqual(saved.getpixel((0,0))[3],0)
                             self.assertEqual(shown.getpixel((0,0))[3],0)

@@ -432,7 +432,8 @@ def save_render(
         else:
             # 4:4:4 = subsampling 0. JPEG cannot carry transparency.
             image = flatten_for_jpeg(image, background_color)
-            image.save(temporary, format="JPEG", quality=90, subsampling=0, optimize=True, **kwargs)
+            quality = 95 if output_format == OutputFormat.JPEG95 else 90
+            image.save(temporary, format="JPEG", quality=quality, subsampling=0, optimize=True, **kwargs)
         check_cancel(cancel)
         metadata = None
         if metadata_source is not None:

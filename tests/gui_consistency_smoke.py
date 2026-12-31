@@ -122,7 +122,9 @@ with tempfile.TemporaryDirectory() as tmp:
         app._language_changed("Deutsch")
         assert display.get() == "PNG"
         assert "WebP verlustfrei" in menu.cget("values")
-        menu.cget("command")("JPEG")
+        menu.cget("command")("JPEG 95")
+        assert app._output_format() == OutputFormat.JPEG95
+        menu.cget("command")("JPEG 90")
         assert app._output_format() == OutputFormat.JPEG
         menu.cget("command")("PNG")
         assert app.format_var.get() == "PNG" and app._output_format() == OutputFormat.PNG
@@ -130,7 +132,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert app._output_format() == OutputFormat.WEBP_STANDARD
         app.mode_selector.set("Print")
         app._mode_changed("Print")
-        assert app.print_export_format_menu.cget("values") == ["JPEG", "PNG"]
+        assert app.print_export_format_menu.cget("values") == ["JPEG 90", "JPEG 95", "PNG"]
         assert app._output_format() == OutputFormat.PNG
         app.mode_selector.set("Web")
         app._mode_changed("Web")

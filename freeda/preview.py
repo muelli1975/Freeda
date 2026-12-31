@@ -6,7 +6,7 @@ import math
 from PIL import Image
 
 
-from .models import PrintRenderOptions, OutputFormat
+from .models import PrintRenderOptions
 
 from .geometry import mm_to_px
 
@@ -119,7 +119,7 @@ def anaglyph_crop_preview(source, request):
 
 def preview_export_image(image, options):
     """Match JPEG's opaque outer corners and preserve transparency for other formats."""
-    if options.output_format != OutputFormat.JPEG:
+    if not options.output_format.is_jpeg:
         return image
     from .render import flatten_for_jpeg
     return flatten_for_jpeg(image, "#ffffff" if isinstance(options, PrintRenderOptions) else "#000000")

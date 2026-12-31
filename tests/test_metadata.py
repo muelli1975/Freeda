@@ -105,7 +105,7 @@ class RealMetadataTests(unittest.TestCase):
                 self.assertFalse(any(key.endswith(':Orientation') or key.endswith(':ThumbnailImage') or key.startswith('MPF:') for key in meta))
                 with Image.open(target) as exported:
                     self.assertEqual(exported.size,rendered.size)
-                    if format!=OutputFormat.JPEG:
+                    if not format.is_jpeg:
                         self.assertEqual(exported.getpixel((0,0))[3],0)
             self.assertEqual(source.read_bytes(),original)
             self.assertFalse(list(root.glob('*_original')))

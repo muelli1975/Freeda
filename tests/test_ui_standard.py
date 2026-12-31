@@ -36,7 +36,16 @@ with TemporaryDirectory() as tmp:
         app._busy = False
         app.defaults_button.invoke()
         assert app.frame_var.get() == 4.0 and app.mode_var.get() == "Web"
-        assert app.web_export_format_var.get() == app.print_export_format_var.get() == "JPEG"
+        assert app.web_export_format_var.get() == app.print_export_format_var.get() == "JPEG 90"
+        for mode in ("Web", "Print"):
+            app.presets["New"] = {"mode_var": mode, "format_var": "JPEG 95"}
+            app.apply_preset("New")
+            assert app.format_var.get() == "JPEG 95"
+            app.presets["Old"] = {"mode_var": mode, "format_var": "JPEG"}
+            app.apply_preset("Old")
+            assert app.format_var.get() == "JPEG 90"
+            assert app.presets["Old"]["format_var"] == "JPEG"
+        app.restore_defaults()
         assert app.preset_var.get() == "—" and app.presets["Saved"] == {"mode_var": "Print"}
         assert app.language == "en" and app.output_dir == Path(tmp)
         assert app.include_subfolders_var.get()

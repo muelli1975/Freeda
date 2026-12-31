@@ -15,15 +15,20 @@ class LayoutMode(str, Enum):
 
 
 class OutputFormat(str, Enum):
-    JPEG = "jpeg"
+    JPEG = "jpeg"  # Preserve the original value for quality 90.
+    JPEG95 = "jpeg95"
     PNG = "png"
     AVIF = "avif"
     WEBP_STANDARD = "webp_standard"
     WEBP_LOSSLESS = "webp_lossless"
 
     @property
+    def is_jpeg(self) -> bool:
+        return self in (OutputFormat.JPEG, OutputFormat.JPEG95)
+
+    @property
     def suffix(self) -> str:
-        if self is OutputFormat.JPEG:
+        if self.is_jpeg:
             return ".jpg"
         if self in (OutputFormat.WEBP_STANDARD, OutputFormat.WEBP_LOSSLESS):
             return ".webp"

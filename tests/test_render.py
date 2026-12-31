@@ -49,8 +49,21 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(image.getpixel((0, 0))[3], 0)
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "test"
-            save_render(image, target, OutputFormat.JPEG)
-            self.assertTrue(target.with_suffix(".jpg").is_file())
+            from io import BytesIO
+            from PIL.JpegImagePlugin import get_sampling
+            from freeda.config import WEB_OUTPUT_FORMATS, PRINT_OUTPUT_FORMATS
+            for formats in (WEB_OUTPUT_FORMATS, PRINT_OUTPUT_FORMATS):
+                for quality in (90, 95):
+                    fmt = formats[f"JPEG {quality}"]
+                    self.assertEqual(fmt.suffix, ".jpg")
+                    save_render(image, target, fmt)
+                    reference = BytesIO()
+                    image.convert("RGB").save(reference, "JPEG", quality=quality, subsampling=0)
+                    with Image.open(target.with_suffix(".jpg")) as saved, Image.open(reference) as expected:
+                        saved.load()
+                        self.assertEqual(get_sampling(saved), 0)
+                        self.assertEqual(saved.quantization, expected.quantization)
+                    target.with_suffix(".jpg").unlink()
 
 
 if __name__ == "__main__":

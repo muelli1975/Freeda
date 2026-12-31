@@ -8,7 +8,7 @@ APP_VERSION = __version__
 
 WEB_SIZE_PRESETS = ("Original", "1280", "1600", "1920", "2048", "3840", "Benutzerdefiniert")
 LAYOUTS = ("Parallelblick + Kreuzblick", "Parallelblick", "Kreuzblick", "L–R–L")
-PRINT_OUTPUT_FORMATS = {"JPEG": OutputFormat.JPEG, "PNG": OutputFormat.PNG}
+PRINT_OUTPUT_FORMATS = {"JPEG 90": OutputFormat.JPEG, "JPEG 95": OutputFormat.JPEG95, "PNG": OutputFormat.PNG}
 WEB_OUTPUT_FORMATS = {
     **PRINT_OUTPUT_FORMATS,
     "AVIF": OutputFormat.AVIF,

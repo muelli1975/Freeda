@@ -932,6 +932,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                 continue
             variable = getattr(self, key)
             value = values[key]
+            if key == "format_var" and value == "JPEG":
+                value = "JPEG 90"
             allowed = next((options for _, var, _, options in self._localized_options if var is variable), None)
             if allowed is not None and key != "font_var" and value not in allowed:
                 continue
@@ -1358,8 +1360,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._build_logo_controls(caption_start_row)
         self._label(self.sidebar, "Dateiformat", section=True).grid(row=row, column=0, sticky="ew", padx=ui.INSET)
         row += 1
-        self.web_export_format_var = tk.StringVar(value="JPEG")
-        self.print_export_format_var = tk.StringVar(value="JPEG")
+        self.web_export_format_var = tk.StringVar(value="JPEG 90")
+        self.print_export_format_var = tk.StringVar(value="JPEG 90")
         self.web_export_format_var.trace_add("write", self._sync_export_formats)
         self.print_export_format_var.trace_add("write", self._sync_export_formats)
         self.web_export_format_menu = self._option(
