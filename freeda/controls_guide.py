@@ -42,17 +42,30 @@ class GuidePanels(tk.Frame):
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
         self.body = tk.Frame(self.canvas, bg=PANEL_BG)
         self.window_item = self.canvas.create_window(0, 0, anchor='nw', window=self.body)
-        self.bold = font.nametofont('TkDefaultFont').copy()
+        tk_scale = self.winfo_fpixels('1i') / 96
+        self.scale = tk_scale
+        self.text_font = font.nametofont('TkDefaultFont')
+        # Tk can retain the startup DPI while the owner follows its Windows monitor.
+        # Scale only the guide, never the global font or the Tk interpreter.
+        if self.tk.call('tk', 'windowingsystem') == 'win32':
+            owner_scale = getattr(parent.master, '_get_window_scaling', None)
+            if owner_scale is not None:
+                self.scale = owner_scale()
+        self.adjust_font = abs(self.scale - tk_scale) > 0.01
+        if self.adjust_font:
+            self.text_font = self.text_font.copy()
+            size = int(self.text_font.cget('size'))
+            pixels = size * 96 / 72 if size > 0 else -size / tk_scale
+            self.text_font.configure(size=-self.px(pixels))
+        self.bold = self.text_font.copy()
         self.bold.configure(weight='bold')
         self.unit = self.bold.measure('0')
-        self.scale = self.winfo_fpixels('1i') / 96
         self.row_height = self.px(30)
         row_padding = max(self.px(ui.GAP_LABEL), (self.row_height - self.bold.metrics('linespace')) // 2)
         self.panels = []
         self.headings = []
         self.rows = []
         self.key_texts = []
-        self.text_font = font.nametofont('TkDefaultFont')
         self.columns = 0
         self.pending_scroll = None
         for sections in groups:
@@ -76,7 +89,7 @@ class GuidePanels(tk.Frame):
                     shortcut = tk.Label(panel, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold, justify='right',
                                         padx=0, pady=0, borderwidth=0, highlightthickness=0)
                     shortcut.grid(row=row, column=0, sticky='ne', padx=(0, self.px(ui.GAP_CONTROL)), pady=row_padding)
-                    description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, justify='left',
+                    description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, font=self.text_font, justify='left',
                                            padx=0, pady=0, borderwidth=0, highlightthickness=0)
                     description.grid(row=row, column=1, sticky='nw', padx=(self.px(ui.GAP_CONTROL), 0), pady=row_padding)
                     shortcut.configure(text=key)
@@ -201,6 +214,8 @@ def show_guide(parent, title, groups):
     dialog.heading_font = heading_font
     heading = tk.Label(dialog, text=title, bg=PANEL_BG, fg=GOLD_LIGHT, font=heading_font)
     panels = GuidePanels(dialog, groups)
+    if panels.adjust_font:
+        heading_font.configure(size=-panels.px(17 * 96 / 72))
     px = panels.px
     inset = px(ui.INSET)
     heading.pack(anchor='w', padx=inset, pady=(inset, px(ui.GAP_CONTROL)))

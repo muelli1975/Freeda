@@ -18,6 +18,29 @@ PICKER = {'DepthTricia': ('Einzelbild auswählen','Choose a single image'),
           'Wigglinde': ('SBS-Bild auswählen','Choose SBS image')}
 
 
+def check_guide_pitch(path, dpi):
+    """Measure the rendered shortcuts in the normal EXE independently of Tk."""
+    from PIL import Image
+    with Image.open(path) as screenshot:
+        rgb = screenshot.convert("RGB")
+    # Gold shortcut text only. Exclude the title, heading and outer window frame.
+    top = round(90 * dpi / 96)
+    lines = []
+    pixels = rgb.load()
+    for y in range(top, rgb.height):
+        if any(pixels[x, y] == (198, 169, 94) for x in range(rgb.width)):
+            if not lines or y - lines[-1][-1] > 5:
+                lines.append([])
+            lines[-1].append(y)
+    expected = 2 if APP == 'AnaChroma' else 4
+    require(len(lines) == expected, f'F1 shortcut rows at {dpi}: {lines}')
+    centers = [(line[0] + line[-1]) / 2 for line in lines]
+    # Freeda has a separate navigation group above the three crop shortcuts.
+    pitch = centers[-1] - centers[-2]
+    print("F1 PITCH", path.name, dpi, pitch, flush=True)
+    require(abs(pitch - 30 * dpi / 96) <= 2.5, f'F1 pitch at {dpi}: {pitch}')
+
+
 def focused(hwnd):
     s = sample(hwnd,time.monotonic())
     return all(s[k] for k in ('foreground','focus','enabled','responded','active')) and s['delay'] <= .35
@@ -81,7 +104,10 @@ def interact(row, proc, name):
             elapsed = round(time.monotonic()-start,3)
             time.sleep(.6)
             bounds = box(dh)
-            capture(f'{name}-dialog-{len(row["dialogs"])}',bounds)
+            shot = f'{name}-dialog-{len(row["dialogs"])}'
+            capture(shot,bounds)
+            if label.startswith('F1'):
+                check_guide_pitch(out / (shot + '.png'), dpi)
             row['dialogs'].append([label,visible,elapsed,bounds,hit])
             if APP=='Dreamhild' and caption.startswith('Prompt'):
                 visible = visible.partition(' · ')[0]
