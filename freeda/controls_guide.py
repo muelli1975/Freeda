@@ -119,7 +119,8 @@ class GuidePanels(tk.Frame):
             keys = min(keys, limit)
             for (key, action, _), display in zip(rows, rendered):
                 key.configure(text=display, wraplength=limit)
-                action.configure(wraplength=max(30, available - keys))
+                room = max(30, available - keys)
+                action.configure(wraplength=0 if self.text_font.measure(action.cget('text')) <= room else room)
         self.canvas.itemconfigure(self.window_item, width=canvas_width)
         self.schedule_scroll()
 
@@ -146,7 +147,7 @@ class GuidePanels(tk.Frame):
             actions = max((action for _, action in rows), default=0)
             # Long explanatory paragraphs can wrap. Short commands should fit on one line.
             longest = max(longest, keys + min(actions, self.px(420)))
-        panel_width = longest + 2 * (self.px(ui.INSET) + self.px(ui.GAP_CONTROL)) + 4
+        panel_width = longest + 2 * (self.px(ui.INSET) + self.px(ui.GAP_CONTROL)) + self.px(ui.GAP_CONTROL)
         return (len(self.panels) * panel_width + (len(self.panels) - 1) * 2 * self.px(ui.HALF_CONTROL)
                 + 2 * self.px(ui.INSET))
 
@@ -156,6 +157,10 @@ class GuidePanels(tk.Frame):
 
     def update_scroll(self):
         self.pending_scroll = None
+        # A withdrawn canvas initially measures 1x1. Showing the scrollbar
+        # then can wrap a second line which keeps the scrollbar visible.
+        if self.canvas.winfo_height() <= 1:
+            return
         self.canvas.configure(scrollregion=self.canvas.bbox(self.window_item))
         needed = self.body.winfo_reqheight() > self.canvas.winfo_height()
         if needed and not self.scrollbar.winfo_manager():
@@ -208,7 +213,7 @@ def show_guide(parent, title, groups):
     panels.arrange(view, view)
     dialog.update_idletasks()
     height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight()
-                 + 2 * inset + px(ui.GAP_CONTROL))
+                 + 2 * inset + px(ui.GAP_CONTROL) + px(ui.GAP_LABEL))
     x = max(0, min(dialog.winfo_screenwidth() - width, parent.winfo_rootx() + (parent.winfo_width() - width) // 2))
     y = max(0, min(dialog.winfo_screenheight() - height - px(48), parent.winfo_rooty() + (parent.winfo_height() - height) // 2))
     dialog.geometry(f'{width}x{height}+{x}+{y}')

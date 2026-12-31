@@ -237,6 +237,10 @@ with tempfile.TemporaryDirectory() as directory:
                         padding = max(guide.panels.px(4), (pitch - linespace) // 2)
                         last_bottom = None
                         pitches = []
+                        print("GUIDE SIZE", guide.winfo_geometry(), guide.panels.canvas.winfo_geometry(),
+                              guide.panels.body.winfo_reqheight(), guide.panels.preferred_width(),
+                              guide.panels.scrollbar.winfo_ismapped(), flush=True)
+                        assert not guide.panels.scrollbar.winfo_ismapped()
                         for key, action in guide.panels.rows:
                             assert key.winfo_ismapped() and action.winfo_ismapped()
                             assert key.winfo_rooty() == action.winfo_rooty()
