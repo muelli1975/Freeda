@@ -27,6 +27,22 @@ def wait(app, condition):
         time.sleep(.01)
     raise AssertionError("GUI did not become ready")
 
+def focus_target(app, widget):
+    """Wait for X11 to acknowledge a single focus request before inspecting paint."""
+    start = time.monotonic()
+    widget.focus_force()
+    while True:
+        app.update()
+        owner = app.focus_get()
+        elapsed = time.monotonic() - start
+        if owner is widget or (widget is not app and str(owner).startswith(str(widget) + ".")):
+            print("FOCUS ACK", widget, owner, round(elapsed * 1000, 2), flush=True)
+            return
+        if elapsed >= .25:
+            raise AssertionError(("focus not received", widget, owner, elapsed))
+        time.sleep(.002)
+
+
 def check_help_label(app, button, language, scale):
     """Check the rendered label against the available space inside each outline."""
     expected = "F1 · Bedienhilfe" if language == "Deutsch" else "F1 · Controls"
@@ -36,7 +52,7 @@ def check_help_label(app, button, language, scale):
             if state == "normal":
                 button._canvas.event_generate("<Leave>")
             if state == "focus":
-                button.focus_force()
+                focus_target(app, button)
             elif state == "hover":
                 button._canvas.event_generate("<Enter>")
             app.update()
@@ -58,7 +74,7 @@ def check_help_label(app, button, language, scale):
             assert min(x, y, width - x - w, height - y - h) >= border, (expected, state, "overlap")
     finally:
         button._canvas.event_generate("<Leave>")
-        (previous or app).focus_force()
+        focus_target(app, previous or app)
         app.update()
 
 
@@ -82,7 +98,9 @@ def colors(button, state):
     assert label.cget('bg').lower() == background, (state,label.cget('bg'))
     assert label.cget('fg').lower() == ink, (state,label.cget('fg'))
     edge, = canvas.find_withtag('standard04')
-    assert canvas.itemcget(edge, 'outline').lower() == border
+    outline = canvas.itemcget(edge, 'outline').lower()
+    assert outline == border, (state, button, outline, border, button.focus_get(),
+                               button._focused, button._over, button.cget("state"), scale)
     assert bool(canvas.itemcget(edge, 'dash')) == dashed
     assert float(canvas.itemcget(edge,'width')) == max(1, round(width * scale))
     # Confirm the drawn edge, solid fill and text region in the actual desktop.
@@ -129,6 +147,7 @@ with tempfile.TemporaryDirectory() as directory:
                 for size in ((940,680), (1180,820)) if app_name == "AnaChroma" else ((1000,700),(1280,860)):
                     app.geometry(f"{size[0]}x{size[1]}")
                     for language in ("Deutsch","English"):
+                        print("SCENARIO", scale, size, language, flush=True)
                         app._language_changed(language)
                         app.update()
                         canvas = app.sidebar._parent_canvas
@@ -148,17 +167,17 @@ with tempfile.TemporaryDirectory() as directory:
                         assert [widget.winfo_rooty() for widget in (*separators, app.language_menu, primary)] == before
                         canvas.yview_moveto(0)
                         app.update_idletasks()
-                        app.focus_force()
+                        focus_target(app, app)
                         primary._canvas.event_generate("<Leave>")
                         app.update()
                         colors(primary, 'start')
                         assert secondary.cget("fg_color") == '#181818'
                         assert secondary.cget("hover_color") == '#282828'
                         assert secondary.cget("text_color_disabled") == '#727272'
-                        primary.focus_force()
+                        focus_target(app, primary)
                         app.update()
                         colors(primary, 'focus')
-                        app.focus_force()
+                        focus_target(app, app)
                         app.update()
                         hint = app.shortcuts_button
                         assert hint.winfo_ismapped()
@@ -203,7 +222,7 @@ with tempfile.TemporaryDirectory() as directory:
                         app.update()
                         colors(primary, 'disabled')
                         set_busy(False)
-                        app.focus_force()
+                        focus_target(app, app)
                         primary._canvas.event_generate("<Leave>")
                         app.update()
                         colors(primary, 'start')

@@ -95,7 +95,12 @@ jobs:
       if: always() && runner.os == 'Linux'
       run: xvfb-run -a -s "-screen 0 2560x1920x24" python tests/sidebar_navigation.py
     - name: Exercise actual labels, shortcut windows and F1 bounds at 100, 125 and 150 percent
-      run: xvfb-run -a -s "-screen 0 2560x1920x24" python -u -X faulthandler scripts/check_family_ui.py
+      run: |
+        set -euo pipefail
+        for pass in 1 2 3; do
+          echo "Full UI pass $pass"
+          xvfb-run -a -s "-screen 0 2560x1920x24" python -u -X faulthandler scripts/check_family_ui.py
+        done
     - name: Keep UI evidence
       if: always()
       uses: actions/upload-artifact@v4
