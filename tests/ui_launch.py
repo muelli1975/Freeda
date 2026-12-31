@@ -102,10 +102,14 @@ def observe(dpi,iteration):
         result['saved']=settings.exists()
 records=[]
 try:
-    for dpi in [96,120,144]:
+    for dpi in [144,96,120]:
         scale(dpi)
         settings.unlink(missing_ok=True)
         for iteration in (0,1):
+            # Neither app writes settings after an unchanged first launch.
+            # Preload an English profile and prove it was used via the real F1 title.
+            if iteration:
+                settings.write_text(json.dumps(dict(language='en',schema_version=2)),encoding='utf-8')
             try:r=observe(dpi,iteration)
             except Exception:r=dict(target=dpi,iteration=iteration,failure=traceback.format_exc())
             r['sequence']=len(records)+1
@@ -117,6 +121,10 @@ finally:scale(96)
 from ui_results import validate
 try:
     validate(records, APP, sha, launch=True)
+    for r in records:
+        if r['iteration']==1:
+            if not r['saved'] or [d[0] for d in r['help']] != ['Keyboard shortcuts']*2:
+                raise ValueError('Restart ignored the English profile')
     for row in records:
         check_speed(row,reference)
     if build and checked(archive,APP,VERSION,digest(exe))!=build:

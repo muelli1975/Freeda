@@ -58,6 +58,17 @@ jobs:
       env:
         UI05_REUSE: '1'
         UI05_REVIEW: '1'
+    - name: Compare idle CPU, memory, dialog and resize response on the same desktop
+      if: always() && hashFiles('ui-package/build.json') != '' && env.BUILD_MODE == 'regular'
+      env:
+        UI05_REUSE: '1'
+      shell: pwsh
+      run: |
+        curl.exe -fsSL --retry 3 "https://github.com/muelli1975/Freeda/releases/download/v1.3/Freeda_1.3_Windows_x64.zip" -o reference.zip
+        if ($LASTEXITCODE -ne 0) { throw 'Reference download failed' }
+        python -m pip install psutil==7.0.0
+        if ($LASTEXITCODE -ne 0) { throw 'Resource monitor unavailable' }
+        python tests/ui_resources.py Freeda 1.4
     - uses: actions/upload-artifact@v4
       with:
         name: Freeda-1.4-Windows-UI-Checks-${{ env.BUILD_MODE }}
