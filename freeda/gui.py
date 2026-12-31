@@ -63,8 +63,6 @@ from .theme import (
     BG_SOFT,
     BORDER,
     BORDER_WIDTH,
-    BUTTON_BG,
-    BUTTON_HOVER,
     FONT_FAMILY,
     GOLD,
     GOLD_LIGHT,
@@ -693,20 +691,10 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         )
 
     def _button(self, parent, text, command, *, primary=False, role="normal"):
-        button = ui_widgets.CTkButton(
-            parent,
-            text=text,
-            command=command,
-            corner_radius=RADIUS_CONTROL,
-            role="start" if primary else role,
-            fg_color=BUTTON_BG,
-            hover_color=BUTTON_HOVER,
-            border_width=BORDER_WIDTH,
-            border_color=BORDER,
-            text_color=TEXT,
-            text_color_disabled=TEXT_DISABLED,
-        )
-        return button
+        # configure_theme supplies the neutral palette. The adapter alone
+        # draws the active role, keyboard focus and border.
+        return ui_widgets.CTkButton(parent, text=text, command=command,
+                                    role="start" if primary else role)
 
     def _entry(self, parent, variable, placeholder=""):
         return ctk.CTkEntry(

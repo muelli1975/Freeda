@@ -33,12 +33,15 @@ def check_help_label(app, button, language, scale):
     previous = app.focus_get()
     try:
         for state in ("normal", "focus", "hover"):
+            if state == "normal":
+                button._canvas.event_generate("<Leave>")
             if state == "focus":
                 button.focus_force()
             elif state == "hover":
                 button._canvas.event_generate("<Enter>")
             app.update()
             label = button._text_label
+            colors(button, "neutral-" + state)
             assert label.winfo_ismapped() and label.cget("text") == expected
             if state == "focus":
                 # CustomTkinter can focus a child of the composite button.
@@ -62,6 +65,9 @@ def check_help_label(app, button, language, scale):
 # These are independent acceptance values, not the widget's constructor options.
 def colors(button, state):
     expected = {
+        'neutral-normal': ('#181818', '#f2f2f2', '#333333', 1, False),
+        'neutral-focus':  ('#181818', '#f2f2f2', '#c6a95e', 1, True),
+        'neutral-hover':  ('#282828', '#f2f2f2', '#9c7c38', 2, False),
         'start':    ('#181818', '#c6a95e', '#9c7c38', 2, False),
         'focus':    ('#181818', '#c6a95e', '#c6a95e', 1, True),
         'hover':    ('#c6a95e', '#111111', '#c6a95e', 2, False),
@@ -192,6 +198,7 @@ with tempfile.TemporaryDirectory() as directory:
                             assert keys[1:] == ["P", "X", "A"]
                         guide.destroy()
                         assert secondary.cget("state") == "disabled"
+                        colors(secondary, "disabled")
                         primary._canvas.event_generate("<Enter>")
                         app.update()
                         colors(primary, 'disabled')

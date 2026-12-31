@@ -14,6 +14,19 @@ Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.9](docs/Gestal
 
 Die breitere Seitenleiste dient den Rahmen- und Beschriftungsoptionen. Beim Scrollen bleiben die beiden Begrenzungslinien sichtbar. Ausschnitt und Bildrand beibehalten.
 
+## Zuständigkeiten bei der Bedienung
+
+Die Maße sind logische Pixel. `gui.py` steuert die Aktion und ihre Verfügbarkeit. `ui_ctk.py` zeichnet Fläche, Beschriftung und Rand aus der jeweiligen Rolle in `ui_standard.py`. Die Tastaturbindung `Standard04Keys` liegt vor der Tk-Klassenbindung. Eingabe, Eingabe am Nummernblock und Leertaste dürfen bei gedrückter Taste nur einmal auslösen.
+
+| Element | Aktion und Maße | Sperren und Ausnahmen |
+| --- | --- | --- |
+| Bild exportieren | `start_batch`, Rolle Start, Standardhöhe 28 | Ohne Quelle, bei ausstehendem Logo oder aktivem Auftrag gesperrt |
+| Abbrechen | `cancel_job`, Rolle Gefahr, Standardhöhe 28 | Nur während des Auftrags aktiv |
+| Schriftwahl | Neutrale Schaltflächen mit der jeweils ausgewählten Schrift | Die Schriftvorschau bleibt lokal. Beim Wechsel zwischen Web und Druck darf Tab keine verborgenen Einträge erreichen |
+| F1 und Bedienhilfe | Neutrale Taste, 112 × 28 | Beschriftung und Kante in beiden Sprachen bei allen drei Skalierungen prüfen. Escape schließt die Hilfe |
+
+`scripts/check_family_ui.py` prüft die gezeichneten Zustände im lokalen Programm. Beim Tabwechsel muss die Seitenleiste das Ziel in den sichtbaren Bereich holen. Tab und Umschalt+Tab überspringen verborgene und gesperrte Ziele.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](freeda/ui_standard.py), [ui_ctk.py](freeda/ui_ctk.py), [ui_sidebar.py](freeda/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
