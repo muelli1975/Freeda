@@ -36,6 +36,14 @@ def check(source, work, action):
             assert app._effective_output() == work / "Überblick"
             assert app.presets == json.loads(path.read_text(encoding="utf-8"))["presets"]
             assert name in app.presets
+            if action == "load":
+                stored = app.presets[name]["format_var"]
+                assert stored in ("JPEG", "JPEG 90")
+                app.format_var.set("PNG")
+                app.apply_preset(name)
+                assert app.format_var.get() == "JPEG 90"
+                assert app.size_var.get() == "Original"
+                assert app.presets[name]["format_var"] == stored
         app.update()
         assert not errors, errors
     finally:
@@ -60,10 +68,15 @@ if __name__ == "__main__":
             test(previous, work, "write")
             data = json.loads(settings.read_text(encoding="utf-8"))
             test(previous, work, "read")
-            test(current, work, "read")
+            test(current, work, "load")
             assert json.loads(settings.read_text(encoding="utf-8")) == data
             settings.rename(work / "previous.json")
             test(current, work, "write")
+            # 1.4 makes the former JPEG default explicit. No other drift is allowed.
+            preset = data["presets"]["Ansicht Été"]
+            assert preset["format_var"] == "JPEG"
+            preset["format_var"] = "JPEG 90"
             assert json.loads(settings.read_text(encoding="utf-8")) == data
-            test(current, work, "read")
+            test(current, work, "load")
+            assert json.loads(settings.read_text(encoding="utf-8")) == data
             print("PREFERENCES MATCH", sorted(data), len(data["presets"]["Ansicht Été"]))
