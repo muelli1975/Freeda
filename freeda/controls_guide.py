@@ -34,10 +34,8 @@ def _guide_scrollbar(parent, command):
 class GuidePanels(tk.Frame):
     def __init__(self, parent, groups):
         super().__init__(parent, bg=PANEL_BG)
-        self.rowconfigure(0, weight=1)
-        self.columnconfigure(0, weight=1)
         self.canvas = tk.Canvas(self, bg=PANEL_BG, highlightthickness=0, width=1, height=1)
-        self.canvas.grid(row=0, column=0, sticky='nsew')
+        self.canvas.place(x=0, y=0, relwidth=1, relheight=1)
         self.scrollbar = _guide_scrollbar(self, self.canvas.yview)
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
         self.body = tk.Frame(self.canvas, bg=PANEL_BG)
@@ -99,8 +97,8 @@ class GuidePanels(tk.Frame):
                     row += 1
         # A withdrawn Windows toplevel can send its provisional width before
         # the requested geometry. Do not measure wrapped rows at that width.
-        self.opening = self.tk.call('tk', 'windowingsystem') == 'win32'
-        self.canvas.bind('<Configure>', self._resize)
+        self.opening = True
+        self.bind('<Configure>', self._resize)
         self.body.bind('<Configure>', self.schedule_scroll)
         parent.bind('<MouseWheel>', self.scroll)
         parent.bind('<Button-4>', lambda event: self.scroll(event, -1))
@@ -108,7 +106,9 @@ class GuidePanels(tk.Frame):
 
     def _resize(self, event):
         if not self.opening:
-            self.arrange(event.width, self.winfo_width())
+            # Measure at the full viewport first, including after widening a
+            # previously scrollable guide. The bar must not cause its own overflow.
+            self.arrange(event.width, event.width)
 
     def px(self, logical):
         return round(logical * self.scale)
@@ -179,15 +179,20 @@ class GuidePanels(tk.Frame):
         self.pending_scroll = None
         # A withdrawn canvas initially measures 1x1. Showing the scrollbar
         # then can wrap a second line which keeps the scrollbar visible.
-        if self.opening or self.canvas.winfo_height() <= 1:
+        if self.opening or self.winfo_height() <= 1:
             return
-        self.canvas.configure(scrollregion=self.canvas.bbox(self.window_item))
-        needed = self.body.winfo_reqheight() > self.canvas.winfo_height()
+        needed = self.body.winfo_reqheight() > self.winfo_height()
+        reserve = self.scrollbar.winfo_reqwidth() if needed else 0
         if needed and not self.scrollbar.winfo_manager():
-            self.scrollbar.grid(row=0, column=1, sticky='ns')
+            self.scrollbar.place(relx=1, y=0, anchor='ne', relheight=1)
         elif not needed and self.scrollbar.winfo_manager():
-            self.scrollbar.grid_remove()
+            self.scrollbar.place_forget()
             self.canvas.yview_moveto(0)
+        self.canvas.place_configure(width=-reserve)
+        width = max(1, self.winfo_width() - reserve)
+        if int(float(self.canvas.itemcget(self.window_item, 'width'))) != width:
+            self.arrange(width, self.winfo_width())
+        self.canvas.configure(scrollregion=self.canvas.bbox(self.window_item))
 
     def destroy(self):
         if self.pending_scroll is not None:
@@ -249,10 +254,11 @@ def show_guide(parent, title, groups):
     # Keep the native window transparent until both are settled.
     dialog.deiconify()
     dialog.update_idletasks()
-    if panels.opening:
-        panels.opening = False
-        panels.arrange(panels.canvas.winfo_width(), panels.winfo_width())
-        dialog.update_idletasks()
+    panels.arrange(panels.winfo_width(), panels.winfo_width())
+    dialog.update_idletasks()
+    panels.opening = False
+    panels.update_scroll()
+    dialog.update_idletasks()
     dialog.attributes('-alpha', 1)
     dialog.focus_set()
     parent.controls_guide = dialog

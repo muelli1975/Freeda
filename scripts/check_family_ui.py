@@ -241,6 +241,8 @@ with tempfile.TemporaryDirectory() as directory:
                               guide.panels.body.winfo_reqheight(), guide.panels.preferred_width(),
                               guide.panels.scrollbar.winfo_ismapped(), flush=True)
                         assert not guide.panels.scrollbar.winfo_ismapped()
+                        assert guide.panels.canvas.winfo_width() == guide.panels.winfo_width()
+                        assert guide.panels.body.winfo_width() == guide.panels.canvas.winfo_width()
                         for key, action in guide.panels.rows:
                             assert key.winfo_ismapped() and action.winfo_ismapped()
                             assert key.winfo_rooty() == action.winfo_rooty()
