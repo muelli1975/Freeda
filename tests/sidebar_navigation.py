@@ -76,6 +76,21 @@ def verify(mode, language):
     app._mode_changed(mode)
     app.update()
     check_output_focus()
+    # Start at the opposite end for each direction. An edge stop can
+    # otherwise hide wheel events accidentally routed from a fixed bar.
+    for num, start in ((5, 0), (4, 1)):
+        canvas.yview_moveto(start)
+        app.update()
+        before = canvas.yview()
+        for rule in (app.header_separator, app.status_separator):
+            assert rule.winfo_viewable() and rule.winfo_width() > 150
+            rule.event_generate(f"<Button-{num}>")
+            app.update()
+            assert canvas.yview() == before, (mode, language, rule, num)
+        if before != (0., 1.):
+            canvas.event_generate(f"<Button-{num}>")
+            app.update()
+            assert (canvas.yview()[0] - before[0]) * (num - 4.5) > 0
     expected = set(controls(app.sidebar))
     assert len(expected) >= 15
     label = lambda w: (w.__class__.__name__, str(w), getattr(w, "_text", ""))
@@ -94,7 +109,7 @@ def verify(mode, language):
                 break
         assert canvas.yview()[num-4] == num-4
         assert seen == expected, ("wheel", num, missing(seen))
-    # Standard 0.9 preserves mouse-only slider behavior pending confirmation.
+    # Sliders are covered by the wheel traversal and have no Tab stop.
     sliders = {w for w in expected if isinstance(w,ctk.CTkSlider)}
     print("WHEEL", mode, language, len(expected), "including sliders", len(sliders))
     expected -= sliders
