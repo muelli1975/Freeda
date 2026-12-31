@@ -97,11 +97,18 @@ class GuidePanels(tk.Frame):
                     self.rows.append((shortcut, description))
                     self.key_texts.append(key)
                     row += 1
-        self.canvas.bind('<Configure>', lambda event: self.arrange(event.width, self.winfo_width()))
+        # A withdrawn Windows toplevel can send its provisional width before
+        # the requested geometry. Do not measure wrapped rows at that width.
+        self.opening = self.tk.call('tk', 'windowingsystem') == 'win32'
+        self.canvas.bind('<Configure>', self._resize)
         self.body.bind('<Configure>', self.schedule_scroll)
         parent.bind('<MouseWheel>', self.scroll)
         parent.bind('<Button-4>', lambda event: self.scroll(event, -1))
         parent.bind('<Button-5>', lambda event: self.scroll(event, 1))
+
+    def _resize(self, event):
+        if not self.opening:
+            self.arrange(event.width, self.winfo_width())
 
     def px(self, logical):
         return round(logical * self.scale)
@@ -172,7 +179,7 @@ class GuidePanels(tk.Frame):
         self.pending_scroll = None
         # A withdrawn canvas initially measures 1x1. Showing the scrollbar
         # then can wrap a second line which keeps the scrollbar visible.
-        if self.canvas.winfo_height() <= 1:
+        if self.opening or self.canvas.winfo_height() <= 1:
             return
         self.canvas.configure(scrollregion=self.canvas.bbox(self.window_item))
         needed = self.body.winfo_reqheight() > self.canvas.winfo_height()
@@ -242,6 +249,10 @@ def show_guide(parent, title, groups):
     # Keep the native window transparent until both are settled.
     dialog.deiconify()
     dialog.update_idletasks()
+    if panels.opening:
+        panels.opening = False
+        panels.arrange(panels.canvas.winfo_width(), panels.winfo_width())
+        dialog.update_idletasks()
     dialog.attributes('-alpha', 1)
     dialog.focus_set()
     parent.controls_guide = dialog

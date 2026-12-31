@@ -25,8 +25,18 @@ def check_guide_pitch(path, dpi):
         rgb = screenshot.convert("RGB")
     # Gold shortcut text only. Exclude the title, heading and outer window frame.
     top = round(90 * dpi / 96)
-    lines = []
+    # The final panel must fill the dialog apart from its normal insets.
+    # A transient scrollbar previously left a blank column and oversized bottom.
     pixels = rgb.load()
+    panel = (24, 24, 24)
+    bottom = max(y for y in range(top, rgb.height)
+                 if pixels[rgb.width // 2, y] == panel)
+    edges = [x for x in range(rgb.width) if pixels[x, bottom] == panel]
+    gaps = (min(edges), rgb.width - 1 - max(edges), rgb.height - 1 - bottom)
+    require(abs(gaps[0] - gaps[1]) <= 2 and 8 <= gaps[2] <= 24 * dpi / 96,
+            f'F1 panel insets at {dpi}: {gaps}')
+    print("F1 INSETS", path.name, gaps, flush=True)
+    lines = []
     for y in range(top, rgb.height):
         if any(pixels[x, y] == (198, 169, 94) for x in range(rgb.width)):
             if not lines or y - lines[-1][-1] > 5:
