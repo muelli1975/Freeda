@@ -149,11 +149,24 @@ with tempfile.TemporaryDirectory() as directory:
             from importlib import import_module
             version = import_module(app_name.lower()).__version__.removesuffix(".0")
             assert app.title() == f"{app_name} – {version}"
+            errors = []
+            report = app.report_callback_exception
+
+            def record_error(kind, exc, tb):
+                errors.append((kind.__name__, str(exc)))
+                report(kind, exc, tb)
+
+            app.report_callback_exception = record_error
             for scale in (1., 1.25, 1.5):
                 app.tk.call("tk", "scaling", scale * 96 / 72)
                 ctk.set_widget_scaling(scale)
                 ctk.set_window_scaling(scale)
-                for size in ((940,680), (1180,820)) if app_name == "AnaChroma" else ((1120,720),(1400,860)):
+                sizes = ((940,680), (1180,820)) if app_name == "AnaChroma" else ((1120,720),(1400,860))
+                if app_name == "Freeda" and scale == 1.25:
+                    # The final X11 capture in run 52879214263 was 1600 x 1075.
+                    # Keep both regular sizes and reproduce that client area too.
+                    sizes = (sizes[0], (1280,860), sizes[1])
+                for size in sizes:
                     resize(app, size, scale)
                     for language in ("Deutsch","English"):
                         print("SCENARIO", scale, size, language, flush=True)
@@ -202,13 +215,18 @@ with tempfile.TemporaryDirectory() as directory:
                         colors(primary, 'hover')
                         name = f"{app_name}-{language}-{size[0]}-{scale}-hover.png"
                         ImageGrab.grab().save(screens / name)
+                        print("LOCK REQUEST", name, app.winfo_width(), app.winfo_height(), flush=True)
                         set_busy(True)
+                        print("LOCK RETURN", name, flush=True)
                         app.update()
                         colors(primary, 'disabled')
                         assert primary.cget("state") == "disabled"
                         assert hint.cget("state") == "normal"
+                        print("HELP REQUEST", name, flush=True)
                         hint.invoke()
+                        print("HELP RETURN", name, flush=True)
                         app.update()
+                        assert not errors, errors
                         guide = app.controls_guide
                         assert guide.title() == ("Tastenkürzel" if language == "Deutsch" else "Keyboard shortcuts")
                         assert app.grab_current() is None
@@ -217,6 +235,7 @@ with tempfile.TemporaryDirectory() as directory:
                         assert navigation.cget("text") == full_key
                         assert guide.panels.bold.measure(full_key) <= navigation.winfo_width()
                         x, y = guide.winfo_rootx(), guide.winfo_rooty()
+                        print("HELP CAPTURE", name, guide.winfo_width(), guide.winfo_height(), flush=True)
                         ImageGrab.grab((x, y, x + guide.winfo_width(), y + guide.winfo_height())).save(
                             screens / f"guide-{language}-{size[0]}-{scale}.png")
                         keys = [key.cget("text") for key, _ in guide.panels.rows]
@@ -225,6 +244,7 @@ with tempfile.TemporaryDirectory() as directory:
                             assert ("Strg" if language == "Deutsch" else "Ctrl") in keys[1]
                         else:
                             assert keys[1:] == ["P", "X", "A"]
+                        print("HELP CHECKED", name, flush=True)
                         guide.destroy()
                         assert secondary.cget("state") == "disabled"
                         colors(secondary, "disabled")
@@ -239,6 +259,7 @@ with tempfile.TemporaryDirectory() as directory:
             app._language_changed("English")
             with patch.object(gui.filedialog, "askdirectory", return_value=str(base / "custom-output")):
                 app.choose_output()
+            assert not errors, errors
             app.size_var.set("1080p" if app_name == "AnaChroma" else "Original")
             if app_name == "AnaChroma":
                 app.recursive.set(True)
