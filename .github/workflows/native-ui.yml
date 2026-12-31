@@ -179,6 +179,18 @@ jobs:
         xvfb-run -a python scripts/check_gui.py tests/gui_cards_smoke.py
         xvfb-run -a python scripts/check_gui.py tests/gui_logos_smoke.py
         xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_gui.py tests/gui_views_smoke.py
+    - name: Compare packaged files and verify the complete license tree
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      uses: muelli1975/StereoFine/.github/actions/package-inventory@8180e2369f1806952baff6fad9fa3ec97eee34f4
+      with:
+        platform: ${{ matrix.label }}
+        archive: 'release/Freeda_1.4_${{ matrix.label }}.*'
+        check-licenses: 'true'
+    - name: Compare linked Linux libraries in the two archives
+      if: runner.os == 'Linux' && contains(github.event.head_commit.message, '[contents-test]')
+      env:
+        LC_ALL: C
+      run: python tests/native_libraries.py
     - name: Check family UI colors, settings and scaling
       if: runner.os == 'Linux'
       timeout-minutes: 10
@@ -190,17 +202,5 @@ jobs:
           echo "UI repetition $iteration"
           xvfb-run -a -s "-screen 0 2560x1920x24" python -u -X faulthandler scripts/check_family_ui.py
         done
-    - name: Compare packaged files and verify the complete license tree
-      if: contains(github.event.head_commit.message, '[contents-test]')
-      uses: muelli1975/StereoFine/.github/actions/package-inventory@904681470d8841a0b576007131139d88632d6fcf
-      with:
-        platform: ${{ matrix.label }}
-        archive: 'release/Freeda_1.4_${{ matrix.label }}.*'
-        check-licenses: 'true'
-    - name: Compare linked Linux libraries in the two archives
-      if: runner.os == 'Linux' && contains(github.event.head_commit.message, '[contents-test]')
-      env:
-        LC_ALL: C
-      run: python tests/native_libraries.py
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[native-ui-test]')
     timeout-minutes: 60
