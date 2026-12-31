@@ -106,6 +106,24 @@ jobs:
           grep -q "$expected" "$log"
           if grep -Eq 'received signal|Exception in Tkinter callback|invalid command name|Fatal Python error' "$log"; then exit 1; fi
         done
+    - name: Check native Tk drawing during the complete GUI sequence
+      if: contains(github.event.head_commit.message, '[draw-test]')
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get install -y valgrind
+        # Python uses its own object pools by default. Keep the actual Tk
+        # and Pillow renderers in the test and make allocations observable.
+        log="$RUNNER_TEMP/tk-drawing.log"
+        export DEBUGINFOD_URLS=
+        status=0
+        xvfb-run -a -s "-screen 0 2560x1920x24" env PYTHONMALLOC=malloc \
+          valgrind --tool=memcheck --undef-value-errors=no --leak-check=no \
+          --num-callers=24 --error-exitcode=97 --log-file="$log" \
+          python -u -X faulthandler scripts/check_family_ui.py || status=$?
+        cat "$log"
+        test "$status" -eq 0
+        grep -q 'ERROR SUMMARY: 0 errors' "$log"
   desktop-tests:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[control-test]')
     runs-on: ubuntu-24.04
