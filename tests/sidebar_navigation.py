@@ -39,11 +39,43 @@ def visible(w):
             and y+w.winfo_height() <= canvas.winfo_height()+1)
 
 
+def check_output_focus():
+    """Exercise the reported checkbox with pending and completed scrolls."""
+    target = app.output_checkbox
+    tk.Misc.focus_force(target)
+    app.update()
+    tk.Misc.event_generate(target, "<Shift-Tab>")
+    app.update()
+    predecessor = app.focus_get()
+    assert predecessor is not None and predecessor is not target
+    for scroll in (0., .75, .2, 1., .45, .1):
+        for pending in (False, True):
+            canvas.yview_moveto(scroll)
+            if not pending:
+                app.update()
+            before = canvas.yview()
+            tk.Misc.event_generate(predecessor, "<Tab>")
+            app.update()
+            assert app.focus_get() is target, (predecessor, app.focus_get(), target)
+            if not visible(target):
+                top = target.winfo_rooty() - canvas.winfo_rooty()
+                print("OUTPUT CLIPPED", "pending", pending, "scroll", scroll, "before", before,
+                      "now", canvas.yview(), "y", top, "height", target.winfo_height(),
+                      "viewport", canvas.winfo_height(), "bounds", canvas.bbox("all"), flush=True)
+                errors.append(("output", scroll, pending))
+            tk.Misc.event_generate(target, "<Shift-Tab>")
+            app.update()
+            assert app.focus_get() is predecessor
+    print("OUTPUT ROUNDTRIPS", 12, flush=True)
+
+
 def verify(mode, language):
     app._language_changed(language)
     app.mode_var.set(mode)
     app._mode_changed(mode)
     app.update()
+    if os.environ.get("SIDEBAR_BURST") == "1":
+        check_output_focus()
     expected = set(controls(app.sidebar))
     assert len(expected) >= 15
     label = lambda w: (w.__class__.__name__, str(w), getattr(w, "_text", ""))

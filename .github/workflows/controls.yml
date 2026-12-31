@@ -8,6 +8,61 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
+  x11-input:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[x11-input-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: [bare, openbox]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Install pinned GUI and desktop dependencies
+      run: |
+        sudo apt-get -o Acquire::Retries=3 update -qq
+        sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core openbox
+        python -m pip install -r requirements-build.txt
+        python scripts/prepare_exiftool.py
+    - name: Check rapid Tab traversal after scrolling, independently of rendering checks
+      env:
+        DESKTOP: ${{ matrix.desktop }}
+        SIDEBAR_BURST: '1'
+        SIDEBAR_PASSES: '4'
+      run: |
+        set -euo pipefail
+        xvfb-run -a -s '-screen 0 2560x1920x24' bash -ec '
+          if [[ $DESKTOP == openbox ]]; then
+            openbox > "$RUNNER_TEMP/wm.log" 2>&1 & wm=$!
+            sleep 1
+            kill -0 "$wm"
+          fi
+          python -u -X faulthandler tests/sidebar_navigation.py
+        '
+    - name: Check focus and drawing through fresh process starts
+      if: always()
+      env:
+        DESKTOP: ${{ matrix.desktop }}
+      run: |
+        set -euo pipefail
+        xvfb-run -a -s '-screen 0 2560x1920x24' bash -ec '
+          if [[ $DESKTOP == openbox ]]; then
+            openbox > "$RUNNER_TEMP/wm.log" 2>&1 & wm=$!
+            sleep 1
+            kill -0 "$wm"
+          fi
+          failed=0
+          for i in {1..5}; do
+            echo "GUI START $i"
+            python -u -X faulthandler scripts/check_family_ui.py || failed=1
+          done
+          exit "$failed"
+        '
   busy-cycles:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[busy-test]')
     runs-on: ubuntu-24.04
