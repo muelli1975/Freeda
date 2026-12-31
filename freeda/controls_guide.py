@@ -45,7 +45,9 @@ class GuidePanels(tk.Frame):
         self.bold = font.nametofont('TkDefaultFont').copy()
         self.bold.configure(weight='bold')
         self.unit = self.bold.measure('0')
-        row_padding = max(1, round(self.bold.metrics('linespace') / 8))
+        self.scale = self.winfo_fpixels('1i') / 96
+        self.row_height = self.px(30)
+        row_padding = max(self.px(ui.GAP_LABEL), (self.row_height - self.bold.metrics('linespace')) // 2)
         self.panels = []
         self.headings = []
         self.rows = []
@@ -54,27 +56,29 @@ class GuidePanels(tk.Frame):
         self.columns = 0
         self.pending_scroll = None
         for sections in groups:
-            panel = tk.Frame(self.body, bg=SECONDARY_BG, padx=ui.INSET, pady=ui.HALF_CONTROL)
+            panel = tk.Frame(self.body, bg=SECONDARY_BG, padx=self.px(ui.INSET), pady=self.px(ui.HALF_CONTROL))
             panel.columnconfigure(1, weight=1)
             self.panels.append(panel)
             row = 0
             for heading, entries in sections:
                 if row:
                     tk.Frame(panel, bg=BORDER, height=1).grid(row=row, column=0, columnspan=2,
-                                                               sticky='ew', pady=(7, 6))
+                                                               sticky='ew', pady=(self.px(ui.GAP_CONTROL), self.px(ui.GAP_CONTROL) - 1))
                     row += 1
-                title = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, font=self.bold)
-                title.grid(row=row, column=0, columnspan=2, sticky='w', pady=(3, 6))
+                panel.rowconfigure(row, minsize=self.px(28) + self.px(ui.GAP_LABEL))
+                title = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, font=self.bold, padx=0, pady=0, anchor='w', justify='left')
+                title.grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, self.px(ui.GAP_LABEL)))
                 title.configure(text=heading, anchor='w', justify='left')
                 self.headings.append(title)
                 row += 1
                 for key, action in entries:
+                    panel.rowconfigure(row, minsize=self.row_height)
                     shortcut = tk.Label(panel, bg=SECONDARY_BG, fg=GOLD_LIGHT, font=self.bold, justify='right',
-                                        padx=0, borderwidth=0, highlightthickness=0)
-                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, ui.GAP_CONTROL), pady=row_padding)
+                                        padx=0, pady=0, borderwidth=0, highlightthickness=0)
+                    shortcut.grid(row=row, column=0, sticky='ne', padx=(0, self.px(ui.GAP_CONTROL)), pady=row_padding)
                     description = tk.Label(panel, bg=SECONDARY_BG, fg=TEXT, justify='left',
-                                           padx=0, borderwidth=0, highlightthickness=0)
-                    description.grid(row=row, column=1, sticky='nw', pady=row_padding)
+                                           padx=0, pady=0, borderwidth=0, highlightthickness=0)
+                    description.grid(row=row, column=1, sticky='nw', padx=(self.px(ui.GAP_CONTROL), 0), pady=row_padding)
                     shortcut.configure(text=key)
                     description.configure(text=action)
                     self.rows.append((shortcut, description))
@@ -86,35 +90,43 @@ class GuidePanels(tk.Frame):
         parent.bind('<Button-4>', lambda event: self.scroll(event, -1))
         parent.bind('<Button-5>', lambda event: self.scroll(event, 1))
 
+    def px(self, logical):
+        return round(logical * self.scale)
+
     def arrange(self, canvas_width, viewport_width):
         # Use the full viewport to keep the breakpoint stable when the scrollbar appears.
-        columns = 2 if len(self.panels) > 1 and viewport_width >= max(760, 84 * self.unit) else 1
+        columns = 2 if len(self.panels) > 1 and viewport_width >= max(self.px(820), 84 * self.unit) else 1
         if self.columns != columns:
             self.columns = columns
             for index, panel in enumerate(self.panels):
                 panel.grid(row=index // columns, column=index % columns, sticky='nsew',
-                           padx=((ui.HALF_CONTROL, 0) if index else (0, ui.HALF_CONTROL)) if columns == 2 else 0,
-                           pady=(ui.GAP_CONTROL if index and columns == 1 else 0, 0))
+                           padx=((self.px(ui.HALF_CONTROL), 0) if index else (0, self.px(ui.HALF_CONTROL))) if columns == 2 else 0,
+                           pady=(self.px(ui.GAP_CONTROL) if index and columns == 1 else 0, 0))
             for col in range(2):
                 self.body.columnconfigure(col, weight=int(col < columns),
                                           uniform='guide' if col < columns else '')
-        width = max(60, (canvas_width - 8 * (columns - 1)) // columns - 20)
-        # Leave room for an explanation while giving short key combinations their natural width.
-        key_limit = max(self.unit * 6, width - self.unit * 12 - 9)
-        rendered = [self.shortcut_lines(text, key_limit) for text in self.key_texts]
-        key_width = max((self.bold.measure(line) for text in rendered for line in text.splitlines()), default=0)
+        width = max(60, (canvas_width - 2 * self.px(ui.HALF_CONTROL) * (columns - 1)) // columns
+                    - 2 * self.px(ui.INSET))
+        available = width - 2 * self.px(ui.GAP_CONTROL) - 2
         for heading in self.headings:
-            heading.configure(wraplength=width - 8)
-        for (key, action), display in zip(self.rows, rendered):
-            key.configure(text=display)
-            action.configure(wraplength=max(30, width - key_width - 12))
+            heading.configure(wraplength=width)
+        for panel in self.panels:
+            rows = [(key, action, text) for (key, action), text in zip(self.rows, self.key_texts)
+                    if key.master is panel]
+            limit = max(self.unit * 6, available - self.unit * 12)
+            rendered = [self.shortcut_lines(text, limit) for _, _, text in rows]
+            keys = max((self.bold.measure(line) for text in rendered for line in text.splitlines()), default=0)
+            keys = min(keys, limit)
+            for (key, action, _), display in zip(rows, rendered):
+                key.configure(text=display, wraplength=limit)
+                action.configure(wraplength=max(30, available - keys))
         self.canvas.itemconfigure(self.window_item, width=canvas_width)
         self.schedule_scroll()
 
     def shortcut_lines(self, text, limit):
         if self.bold.measure(text) <= limit:
             return text
-        # Break between alternative shortcuts, never within a key name such as "Bild ab".
+        # Prefer whole alternatives, keeping names such as "Bild ab" intact.
         groups = text.split(' · ')
         lines = []
         for index, group in enumerate(groups):
@@ -126,10 +138,17 @@ class GuidePanels(tk.Frame):
         return '\n'.join(lines)
 
     def preferred_width(self):
-        keys = max((self.bold.measure(text) for text in self.key_texts), default=0)
-        actions = max((self.text_font.measure(label.cget('text')) for _, label in self.rows), default=0)
-        # Dialog margin (28), panel padding (20), column gutter (9) and rounding allowance.
-        return keys + actions + 60
+        longest = 0
+        for panel in self.panels:
+            rows = [(self.bold.measure(text), self.text_font.measure(action.cget('text')))
+                    for (key, action), text in zip(self.rows, self.key_texts) if key.master is panel]
+            keys = max((key for key, _ in rows), default=0)
+            actions = max((action for _, action in rows), default=0)
+            # Long explanatory paragraphs can wrap. Short commands should fit on one line.
+            longest = max(longest, keys + min(actions, self.px(420)))
+        panel_width = longest + 2 * (self.px(ui.INSET) + self.px(ui.GAP_CONTROL)) + 4
+        return (len(self.panels) * panel_width + (len(self.panels) - 1) * 2 * self.px(ui.HALF_CONTROL)
+                + 2 * self.px(ui.INSET))
 
     def schedule_scroll(self, _event=None):
         if self.pending_scroll is None:
@@ -176,18 +195,22 @@ def show_guide(parent, title, groups):
     heading_font.configure(size=17, weight='bold')
     dialog.heading_font = heading_font
     heading = tk.Label(dialog, text=title, bg=PANEL_BG, fg=GOLD_LIGHT, font=heading_font)
-    heading.pack(anchor='w', padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
     panels = GuidePanels(dialog, groups)
-    panels.pack(fill='both', expand=True, padx=ui.INSET, pady=(0, ui.INSET))
+    px = panels.px
+    inset = px(ui.INSET)
+    heading.pack(anchor='w', padx=inset, pady=(inset, px(ui.GAP_CONTROL)))
+    panels.pack(fill='both', expand=True, padx=inset, pady=(0, inset))
     dialog.panels = panels
-    max_width = max(200, dialog.winfo_screenwidth() - 48)
-    max_height = max(150, dialog.winfo_screenheight() - 88)
-    width = min(max_width, max((115 if len(groups) > 1 else 67) * panels.unit, panels.preferred_width()))
-    panels.arrange(width - 28, width - 28)
+    max_width = max(200, dialog.winfo_screenwidth() - px(48))
+    max_height = max(150, dialog.winfo_screenheight() - px(88))
+    width = min(max_width, max(px(400), panels.preferred_width()))
+    view = width - 2 * inset
+    panels.arrange(view, view)
     dialog.update_idletasks()
-    height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight() + 40)
+    height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight()
+                 + 2 * inset + px(ui.GAP_CONTROL))
     x = max(0, min(dialog.winfo_screenwidth() - width, parent.winfo_rootx() + (parent.winfo_width() - width) // 2))
-    y = max(0, min(dialog.winfo_screenheight() - height - 48, parent.winfo_rooty() + (parent.winfo_height() - height) // 2))
+    y = max(0, min(dialog.winfo_screenheight() - height - px(48), parent.winfo_rooty() + (parent.winfo_height() - height) // 2))
     dialog.geometry(f'{width}x{height}+{x}+{y}')
     dialog.minsize(min(340, width), min(170, height))
     def close(_event=None):

@@ -233,7 +233,8 @@ with tempfile.TemporaryDirectory() as directory:
                         assert app.grab_current() is None
                         # Check each visible row without treating a wrapped description as a new shortcut.
                         linespace = guide.panels.bold.metrics("linespace")
-                        padding = max(1, round(linespace / 8))
+                        pitch = round(30 * guide.panels.scale)
+                        padding = max(guide.panels.px(4), (pitch - linespace) // 2)
                         last_bottom = None
                         pitches = []
                         for key, action in guide.panels.rows:
@@ -242,13 +243,17 @@ with tempfile.TemporaryDirectory() as directory:
                             assert key.winfo_rootx() + key.winfo_width() <= action.winfo_rootx()
                             for label in (key, action):
                                 assert int(label.grid_info()["pady"]) == padding
+                                assert label.winfo_height() <= linespace + 1, (label.cget("text"), label.winfo_height())
+                                assert label.winfo_width() >= label.winfo_reqwidth()
+                            assert action.winfo_rootx() - key.winfo_rootx() - key.winfo_width() >= guide.panels.px(16) - 1
+                            assert action.winfo_rootx() + action.winfo_width() <= guide.winfo_rootx() + guide.winfo_width()
                             top = key.winfo_rooty()
                             if last_bottom is not None:
                                 assert top - last_bottom >= 2 * padding
                                 pitches.append(top - last_top)
                             last_top = top
                             last_bottom = top + max(key.winfo_height(), action.winfo_height())
-                        assert pitches
+                        assert pitches and min(pitches) == pitch, (pitches, pitch)
                         print("F1 ROWS", language, scale, size, linespace, padding, pitches, flush=True)
                         navigation = guide.panels.rows[0][0]
                         full_key = "← / → · Bild auf / Bild ab" if language == "Deutsch" else "← / → · Page Up / Page Down"
