@@ -54,7 +54,7 @@ jobs:
   unix:
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(contains(github.event.head_commit.message, '[linux-only]') && '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"}]}' || '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"},{"runner":"macos-15","label":"macOS_AppleSilicon"},{"runner":"macos-15-intel","label":"macOS_Intel"}]}') }}
+      matrix: ${{ fromJSON(contains(github.event.head_commit.message, '[apple-check]') && '{"include":[{"runner":"macos-26","label":"macOS_AppleSilicon"}]}' || contains(github.event.head_commit.message, '[linux-only]') && '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"}]}' || '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"},{"runner":"macos-15","label":"macOS_AppleSilicon"},{"runner":"macos-15-intel","label":"macOS_Intel"}]}') }}
     runs-on: ${{ matrix.runner }}
     steps:
     - uses: actions/checkout@v4
