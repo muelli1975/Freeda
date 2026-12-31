@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as folder:
             reopened._cancel();app.update()
         for language in ('de','en'):
             app.language=language
-            for scale in (1.,1.5):
+            for scale in (1., 1.25, 1.5):
                 ctk.set_widget_scaling(scale)
                 ctk.set_window_scaling(scale)
                 dialog=CropDialog(app,image,app._web_options(),index=1,total=1,
@@ -110,6 +110,16 @@ with tempfile.TemporaryDirectory() as folder:
                 assert next(child for child in dialog.view_heading.winfo_children() if isinstance(child, tk.Label)).winfo_reqwidth() <= dialog.view_heading.winfo_width()
                 assert next(child for child in dialog.view_hint.winfo_children() if isinstance(child, tk.Label)).winfo_reqwidth() <= dialog.view_hint.winfo_width()
                 app.update_idletasks()
+                panel = dialog.view_heading.master.master
+                frame, canvas = panel._parent_frame, panel._parent_canvas
+                insets = (canvas.winfo_rootx() - frame.winfo_rootx(),
+                          canvas.winfo_rooty() - frame.winfo_rooty(),
+                          frame.winfo_rooty() + frame.winfo_height()
+                          - canvas.winfo_rooty() - canvas.winfo_height())
+                # Preserve the existing 12 logical pixels plus the border,
+                # independently of how the frame draws its corners.
+                assert all(abs(px - 13 * scale) <= 1 for px in insets), (scale, insets)
+                print("CROP INSETS", language, scale, insets, flush=True)
                 if language in ('de', 'en'):
                     bbox=(dialog.winfo_rootx(),dialog.winfo_rooty(),
                           dialog.winfo_rootx()+dialog.winfo_width(),dialog.winfo_rooty()+dialog.winfo_height())
