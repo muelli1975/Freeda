@@ -30,16 +30,19 @@ def wait(app, condition):
 def focus_target(app, widget):
     """Wait for X11 to acknowledge a single focus request before inspecting paint."""
     start = time.monotonic()
-    widget.focus_force()
+    # CTkButton.focus_force() redirects to a label that can be remapped as
+    # text or scale changes. Target the frame used by Tab and its bindings.
+    gui.tk.Misc.focus_force(widget)
     while True:
         app.update()
         owner = app.focus_get()
         elapsed = time.monotonic() - start
-        if owner is widget or (widget is not app and str(owner).startswith(str(widget) + ".")):
+        if owner is widget:
             print("FOCUS ACK", widget, owner, round(elapsed * 1000, 2), flush=True)
             return
         if elapsed >= .25:
-            raise AssertionError(("focus not received", widget, owner, elapsed))
+            raise AssertionError(("focus not received", widget, owner, elapsed, widget.winfo_viewable(),
+                                  app.focus_displayof(), app.state(), app.grab_current()))
         time.sleep(.002)
 
 
