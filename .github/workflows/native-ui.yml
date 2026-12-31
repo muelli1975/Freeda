@@ -124,7 +124,7 @@ jobs:
         retention-days: 1
         if-no-files-found: warn
     - name: Stage only the test archive
-      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@8f62823db611fad52fbe040175b0228dc3a68b49
       id: stage
       with:
         mode: stage
@@ -135,7 +135,9 @@ jobs:
       shell: bash
       run: rm -r unix-test
     - name: Observe first launch and restart on the native desktop
-      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      env:
+        CHECK_NATIVE_INPUT: '1'
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@8f62823db611fad52fbe040175b0228dc3a68b49
       with:
         mode: native
         app: Freeda
@@ -179,7 +181,15 @@ jobs:
         xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_gui.py tests/gui_views_smoke.py
     - name: Check family UI colors, settings and scaling
       if: runner.os == 'Linux'
-      run: xvfb-run -a -s "-screen 0 2560x1920x24" python scripts/check_family_ui.py
+      timeout-minutes: 10
+      env:
+        REPEAT: ${{ contains(github.event.head_commit.message, '[repeat-ui-test]') && '6' || '1' }}
+      run: |
+        set -euo pipefail
+        for iteration in $(seq 1 "$REPEAT"); do
+          echo "UI repetition $iteration"
+          xvfb-run -a -s "-screen 0 2560x1920x24" python -u -X faulthandler scripts/check_family_ui.py
+        done
     - name: Compare packaged files and verify the complete license tree
       if: contains(github.event.head_commit.message, '[contents-test]')
       uses: muelli1975/StereoFine/.github/actions/package-inventory@904681470d8841a0b576007131139d88632d6fcf
@@ -187,5 +197,10 @@ jobs:
         platform: ${{ matrix.label }}
         archive: 'release/Freeda_1.4_${{ matrix.label }}.*'
         check-licenses: 'true'
+    - name: Compare linked Linux libraries in the two archives
+      if: runner.os == 'Linux' && contains(github.event.head_commit.message, '[contents-test]')
+      env:
+        LC_ALL: C
+      run: python tests/native_libraries.py
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[native-ui-test]')
     timeout-minutes: 60
