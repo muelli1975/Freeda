@@ -44,7 +44,7 @@ PREVIEW_BG = "#000000"
 
 FONT_FAMILY = "Segoe UI"
 RADIUS_CONTROL = 0
-RADIUS_PANEL = 12
+RADIUS_PANEL = 0
 BORDER_WIDTH = 1
 
 # Backward-compatible names used by the initial Freeda code.

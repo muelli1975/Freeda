@@ -276,8 +276,9 @@ class CropDialog(LocalisedUI, AppWindow):
             fg_color=PANEL,
             border_width=BORDER_WIDTH,
             border_color=BORDER,
-            corner_radius=RADIUS_PANEL,
+            corner_radius=12,  # CTk also uses this value for the existing inner padding.
         )
+        controls._parent_frame.configure(corner_radius=RADIUS_PANEL)
         controls.grid(row=0, column=1, sticky="nsew")
         controls.grid_columnconfigure(0, weight=1)
 
@@ -759,6 +760,8 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             sample.configure(image=sample.photo)
         show_sample(self.font_var.get())
         listing = ctk.CTkScrollableFrame(dialog, fg_color=PANEL)
+        # Redraw only the contour, leaving the scroll canvas padding intact.
+        listing._parent_frame.configure(corner_radius=RADIUS_PANEL)
         listing.pack(fill="both", expand=True, padx=ui.INSET, pady=(0, ui.INSET))
         names = available_fonts()
         def choose(name):
@@ -834,8 +837,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
     def _checkbox(self, parent, text, variable, command=None):
         return ui_widgets.CTkCheckBox(parent, text=text, variable=variable, command=command,
                               fg_color=GOLD, hover_color=GOLD_LIGHT, border_color=BORDER,
-                              checkmark_color=TEXT, text_color=TEXT, text_color_disabled=TEXT_DISABLED,
-                              corner_radius=4)
+                              checkmark_color=TEXT, text_color=TEXT, text_color_disabled=TEXT_DISABLED)
 
     def _language_changed(self, value):
         guide = getattr(self, "controls_guide", None)
