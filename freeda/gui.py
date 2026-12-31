@@ -496,6 +496,28 @@ class CropDialog(LocalisedUI, AppWindow):
 
 
 
+def _mode_keys(selector):
+    # The segmented selector consists of two CTkButtons. Give each visible
+    # option the existing Space/Return behavior without changing mouse input.
+    def paint(event):
+        button = event.widget
+        canvas = button._canvas
+        canvas.delete("mode-focus")
+        if event.type == tk.EventType.FocusIn:
+            ui_widgets.reveal(button)
+            canvas.create_rectangle(1, 1, canvas.winfo_width()-2, canvas.winfo_height()-2,
+                                    outline=ui.LIGHT, dash=(3,2), tags="mode-focus")
+
+    for button in selector.winfo_children():
+        if isinstance(button, ctk.CTkButton):
+            take = button.register(lambda path, b=button: int(
+                b.winfo_viewable() and b.cget("state") != "disabled"))
+            button.tk.call(button._w, "configure", "-takefocus", take)
+            tk.Misc.bind(button, "<FocusIn>", paint, add="+")
+            tk.Misc.bind(button, "<FocusOut>", paint, add="+")
+            ui.keys(button)
+
+
 def _bind_entry_focus(root):
     # CTk draws its own border around the native Entry. Restore the exact
     # per-field style on exit, including the original corner geometry.
@@ -505,6 +527,7 @@ def _bind_entry_focus(root):
             return
         if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
             return
+        ui_widgets.reveal(field)
         field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
         field.configure(border_color='#c6a95e', border_width=1)
 
@@ -1018,6 +1041,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
             text_color=TEXT,
             text_color_disabled=TEXT_DISABLED,
         )
+        _mode_keys(self.mode_selector)
         self.mode_selector.grid(row=row, column=0, sticky="ew", padx=20, pady=(6, 10))
         row += 1
 

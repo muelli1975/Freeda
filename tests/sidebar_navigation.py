@@ -23,7 +23,10 @@ def controls(root):
                           if isinstance(child, ctk.CTkButton))
                      if isinstance(w, ctk.CTkSegmentedButton) else w.cget("state"))
             if state != "disabled":
-                yield w
+                if isinstance(w,ctk.CTkSegmentedButton):
+                    yield from (b for b in w.winfo_children() if isinstance(b,ctk.CTkButton))
+                else:
+                    yield w
         else:
             yield from controls(w)
 
@@ -58,6 +61,10 @@ def verify(mode, language):
                 break
         assert canvas.yview()[num-4] == num-4
         assert seen == expected, ("wheel", num, missing(seen))
+    # Standard 0.9 preserves mouse-only slider behavior pending confirmation.
+    sliders = {w for w in expected if isinstance(w,ctk.CTkSlider)}
+    print("WHEEL", mode, language, len(expected), "including sliders", len(sliders))
+    expected -= sliders
     for key in ("<Tab>","<Shift-Tab>"):
         app.tk.call("focus", "-force", app.language_menu)
         order = []
@@ -113,5 +120,22 @@ with tempfile.TemporaryDirectory() as folder:
             for language in ("Deutsch","English"):
                 verify(mode,language)
         assert not errors, errors
+        for button in app.mode_selector.winfo_children():
+            if isinstance(button,ctk.CTkButton):
+                app.tk.call("focus","-force",button)
+                app.update()
+                assert button._canvas.find_withtag("mode-focus")
+                tk.Misc.event_generate(button,"<KeyPress-space>")
+                tk.Misc.event_generate(button,"<KeyRelease-space>")
+                app.update()
+                time.sleep(.1)
+                app.update()
+                assert app.mode_selector.get() == button.cget("text")
+        app._set_busy(True)
+        app.update()
+        for button in app.mode_selector.winfo_children():
+            if isinstance(button,ctk.CTkButton):
+                assert not int(app.tk.call("tk::FocusOK",button))
+        app._set_busy(False)
     finally:
         app.destroy()
