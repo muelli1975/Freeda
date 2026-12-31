@@ -30,21 +30,26 @@ jobs:
       run: |
         set -euo pipefail
         python - <<'PY'
-        import tkinter, customtkinter as c, inspect
+        import tkinter, customtkinter as c
         print(tkinter.Tcl().eval("info patchlevel"), c.__version__)
-        print(inspect.getsource(c.CTkOptionMenu._draw))
         PY
         export DEBUGINFOD_URLS=
-        for iteration in $(seq 1 8); do
+        for iteration in $(seq 1 6); do
+          script=tests/busy_cycles.py
+          expected='BUSY PASS 120 cycles'
+          if (( iteration % 2 == 0 )); then
+            script=scripts/check_family_ui.py
+            expected='restart restores language'
+          fi
           echo "Freeda UI pass $iteration"
           log="$RUNNER_TEMP/gui-$iteration.log"
           xvfb-run -a -s "-screen 0 2560x1920x24" gdb -nx -batch \
             -ex 'set pagination off' -ex 'set print thread-events off' -ex 'run' \
             -ex 'thread apply all bt 22' -ex 'continue' \
-            --args python -u -X faulthandler scripts/check_family_ui.py > "$log" 2>&1 || true
+            --args python -u -X faulthandler "$script" > "$log" 2>&1 || true
           cat "$log"
           grep -q 'exited normally' "$log"
-          grep -q 'restart restores language' "$log"
+          grep -q "$expected" "$log"
           if grep -Eq 'received signal|Exception in Tkinter callback|invalid command name|Fatal Python error' "$log"; then exit 1; fi
         done
   desktop-tests:
