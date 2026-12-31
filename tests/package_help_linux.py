@@ -17,16 +17,24 @@ assert json.loads((exe.parent/'BUILD_INFO.json').read_text())['commit'] == sys.a
 print('Freeda executable',hashlib.sha256(exe.read_bytes()).hexdigest(),screen,flush=True)
 
 
-def x(*args, search=False):
-    action = sp.run(['xdotool',*map(str,args)], text=True, capture_output=True, timeout=5)
-    if search and action.returncode == 1 and not action.stderr:
-        return ''
-    action.check_returncode()
-    return action.stdout.strip()
+def x(*args):
+    return sp.check_output(['xdotool',*map(str,args)], text=True, timeout=5).strip()
 
 
 def find(title):
-    ids = x('search','--onlyvisible','--name','^'+title+'$',search=True).splitlines()
+    # Read UTF-8 titles through _NET_WM_NAME. Legacy WM_NAME searches
+    # can miss an en dash or umlauts on X11 even when the window is active.
+    clients = sp.check_output(['xprop','-root','_NET_CLIENT_LIST'], text=True, timeout=5)
+    ids = []
+    for token in clients.replace(',', ' ').split():
+        if token.startswith('0x'):
+            client = str(int(token, 16))
+            try:
+                actual = x('getwindowname',client)
+            except sp.CalledProcessError:
+                continue  # Window closed while it was enumerated.
+            if actual == title:
+                ids.append(client)
     assert len(ids) <= 1, (title,ids)
     return ids[0] if ids else None
 
@@ -53,7 +61,7 @@ for language, title in [('de','Tastenkürzel'),('en','Keyboard shortcuts')]:
     (exe.parent/'settings.json').write_text(json.dumps({'language':language}))
     process = sp.Popen([str(exe)],cwd=exe.parent)
     try:
-        main = wait(lambda:find('Freeda – 1[.]4'))
+        main = wait(lambda:find('Freeda – 1.4'))
         wait(lambda:x('getactivewindow') == main)
         time.sleep(.6)
         w,h = bounds(main)
