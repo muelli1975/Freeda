@@ -1,4 +1,5 @@
 """X11 keyboard and wheel coverage for the full Web and Print sidebars."""
+import os
 import sys
 import tempfile
 import tkinter as tk
@@ -72,7 +73,9 @@ def verify(mode, language):
         seen = set()
         clipped = []
         for _ in range(200):
-            tk.Misc.event_generate(app.focus_get(), key)
+            before_focus = app.focus_get()
+            before_scroll = canvas.yview()
+            tk.Misc.event_generate(before_focus, key)
             app.update()
             w = app.focus_get()
             if w in order:
@@ -86,6 +89,16 @@ def verify(mode, language):
                 w = w.master
             if w is not None:
                 if not visible(w):
+                    def snapshot():
+                        return (str(app.focus_get()), w.winfo_rootx()-canvas.winfo_rootx(),
+                                w.winfo_rooty()-canvas.winfo_rooty(), w.winfo_width(),
+                                w.winfo_height(), canvas.winfo_width(), canvas.winfo_height(),
+                                canvas.yview(), canvas.bbox("all"))
+                    initial = snapshot()
+                    app.update_idletasks()
+                    settled = snapshot()
+                    print("CLIPPED", mode, language, key, label(w), "previous", before_focus,
+                          before_scroll, "initial", initial, "idle", settled, flush=True)
                     clipped.append(label(w))
                 seen.add(w)
         else:
@@ -116,9 +129,11 @@ with tempfile.TemporaryDirectory() as folder:
         app.geometry("1000x700")
         app.update()
         canvas = app.sidebar._parent_canvas
-        for mode in ("Web","Print"):
-            for language in ("Deutsch","English"):
-                verify(mode,language)
+        for iteration in range(int(os.environ.get("SIDEBAR_PASSES", "1"))):
+            print("Navigation pass", iteration + 1, flush=True)
+            for mode in ("Web","Print"):
+                for language in ("Deutsch","English"):
+                    verify(mode,language)
         assert not errors, errors
         for button in app.mode_selector.winfo_children():
             if isinstance(button,ctk.CTkButton):

@@ -93,8 +93,11 @@ jobs:
         grep -qx 'OK' "$RUNNER_TEMP/unittest.log"
     - name: Verify that all active sidebar controls can be reached
       if: always() && runner.os == 'Linux'
-      run: xvfb-run -a -s "-screen 0 2560x1920x24" python tests/sidebar_navigation.py
+      env:
+        SIDEBAR_PASSES: '6'
+      run: xvfb-run -a -s "-screen 0 2560x1920x24" python -u -X faulthandler tests/sidebar_navigation.py
     - name: Exercise actual labels, shortcut windows and F1 bounds at 100, 125 and 150 percent
+      if: always() && runner.os == 'Linux'
       run: |
         set -euo pipefail
         for pass in 1 2 3; do
