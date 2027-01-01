@@ -12,7 +12,7 @@ from .models import DEFAULT_LOGO_HEIGHT_PERCENT
 def _read_logo(path, modified_ns, file_size):
     with Image.open(path) as source:
         if source.format in ('AVIF', 'WEBP', 'GIF', 'PNG') and getattr(source, 'n_frames', 1) != 1:
-            raise ValueError('Ein Einzelbild wählen. / Select a still image.')
+            raise ValueError('Ein Einzelbild wählen.')
         source.load()
         image = ImageOps.exif_transpose(source).convert("RGBA")
     if image.getchannel("A").getextrema()[1] == 0:

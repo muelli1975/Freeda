@@ -2,6 +2,7 @@
 import re
 
 EN = {
+    "Ein Einzelbild wählen.": "Select a still image.",
     "Unterordner im Programmordner\nverwenden": "Use subfolder in\nprogram folder",
     "F1 · Bedienhilfe": "F1 · Controls",
     "Tastenkürzel": "Keyboard shortcuts",
