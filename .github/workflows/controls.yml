@@ -8,6 +8,59 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
+  linux-menu-trace:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[drawing-trace-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [historical, current]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ matrix.revision == 'historical' && '34f3cf220306f94727dced825920980e72e8d57e' || github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Verify the tested revision and Tk build
+      run: |
+        git rev-parse HEAD
+        sudo apt-get update -qq
+        sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core gdb
+        python -m pip install -r requirements-build.txt packaging==26.4
+        python scripts/prepare_exiftool.py
+        python -c 'import tkinter, _tkinter; print(tkinter.Tcl().eval("info patchlevel"), _tkinter.__file__)'
+        nl -ba "$(python -c 'import customtkinter as c; print(c.__path__[0])')/windows/widgets/ctk_optionmenu.py" | sed -n '188,215p'
+    - name: Trace UI lock and repaint in separate processes
+      shell: bash
+      env:
+        REVISION: ${{ matrix.revision }}
+      run: |
+        set -euo pipefail
+        export DEBUGINFOD_URLS=
+        for i in {1..6}; do
+          log="$RUNNER_TEMP/gdb-$i.log"
+          status=0
+          timeout 100 xvfb-run -a -s "-screen 0 2560x1920x24" gdb -nx -batch -return-child-result \
+            -ex 'set pagination off' -ex 'set print thread-events off' \
+            -ex 'set disable-randomization off' -ex 'set environment PYTHONMALLOC debug' \
+            -ex 'set environment PYTHONUNBUFFERED 1' -ex 'set environment PYTHONFAULTHANDLER 1' \
+            -ex run -ex 'thread apply all bt 34' \
+            --args python scripts/check_family_ui.py > "$log" 2>&1 || status=$?
+          cat "$log"
+          echo "DRAW $REVISION pass=$i status=$status"
+          if grep -q 'received signal SIGSEGV' "$log"; then
+            ls -rt build/family-ui
+            exit 1
+          fi
+          test "$status" = 0
+          grep -q 'exited normally' "$log"
+          grep -q 'restart restores language' "$log"
+          if [[ "$REVISION" = current ]] && grep -Eq 'invalid command name|Exception in Tkinter callback' "$log"; then exit 1; fi
+          mv build/family-ui "$RUNNER_TEMP/images-$i"
+        done
   original-linux-drawing:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[original-drawing-test]')
     runs-on: ubuntu-24.04
