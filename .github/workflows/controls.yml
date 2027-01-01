@@ -32,7 +32,42 @@ jobs:
         python -m pip install -r requirements-build.txt packaging==26.4
         python scripts/prepare_exiftool.py
         python -c 'import tkinter, _tkinter; print(tkinter.Tcl().eval("info patchlevel"), _tkinter.__file__)'
-        nl -ba "$(python -c 'import customtkinter as c; print(c.__path__[0])')/windows/widgets/ctk_optionmenu.py" | sed -n '188,215p'
+        nl -ba "$(python -c 'import customtkinter as c; print(c.__path__[0])')/windows/widgets/ctk_optionmenu.py" | sed -n '188,221p;268,310p'
+    - name: Check the X11 state-only update in this disposable working copy
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        path = Path("freeda/ui_ctk.py")
+        src = path.read_text(encoding="utf8")
+        key = '    def _open_key(self):'
+        fill = '        self._canvas.itemconfig("inner_parts_right", fill='
+        assert src.count(key) == src.count(fill) == 1
+        update = '''    _state_only = False
+        
+            def configure(self, **kwargs):
+                # X11/Tk 8.6.14 can crash in Tk_ConfigOutlineGC while redrawing
+                # unchanged menu outlines. Keep CTk's state and cursor handling.
+                if kwargs.keys() != {"state"} or self.tk.call("tk", "windowingsystem") != "x11":
+                    return super().configure(**kwargs)
+                self._state_only = True
+                try:
+                    return super().configure(**kwargs)
+                finally:
+                    self._state_only = False
+        
+            def _draw(self, *args, **kwargs):
+                if not self._state_only:
+                    return super()._draw(*args, **kwargs)
+                color = self._text_color_disabled if self._state == "disabled" else self._text_color
+                self._text_label.configure(fg=self._apply_appearance_mode(color))
+                self._paint()
+        
+        '''
+        src = src.replace(key, update + key)
+        src = src.replace(fill, '        if not self._state_only or self._over:\n    ' + fill)
+        path.write_text(src, encoding="utf8")
+        PY
+        git diff -- freeda/ui_ctk.py
     - name: Trace UI lock and repaint in separate processes
       shell: bash
       env:
