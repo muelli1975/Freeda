@@ -103,6 +103,6 @@ Abschnitt 9 der Referenz gilt auch für diese Fassung. Am fertigen Paket den ers
 
 Windows kann ein Hauptfenster trotz passender Größe beim gestaffelten Öffnen teilweise über den Arbeitsbereich hinaus platzieren. Die Position bleibt vollständig dem Betriebssystem überlassen. Die Startprüfung protokolliert den unveränderten Rahmen und meldet Überstände. Übergröße, nicht erreichbare Titelleisten, instabile Abmessungen oder überstehende Dialoge bleiben Fehler. Nur der getrennte Bedienungstest darf sein eigenes Fenster vor den Mausklicks ohne Größenänderung in die Arbeitsfläche verschieben.
 
-### Offener macOS-Befund bei internen Dialogen
+### Sitzungsposition interner Dialoge unter macOS
 
-Im Test mit Tk auf Apple Silicon und Intel wurde der Dialog nach einem Verschieben von (190, 198) nach (40, 55) innerhalb derselben Sitzung wieder bei (190, 198) geöffnet. Der gespeicherte Wert entsprach selbst nach zwei Sekunden noch der ersten Position. Die Prüfung erwartet weiterhin die zuletzt gewählte Position. Die Ursache ist offen. Der Befund betrifft das interne Testfenster, die Position des Hauptfensters bestimmt das Betriebssystem.
+Im Test mit Tk auf Apple Silicon und Intel wurde der Dialog nach einem Verschieben von (190, 198) nach (40, 55) innerhalb derselben Sitzung wieder bei (190, 198) geöffnet. Die während des Configure-Ereignisses abgefragte Position kann auf macOS noch den alten Rahmen beschreiben. Deshalb wird die Lage des sichtbaren Dialogs nach der Ereignisverarbeitung erneut gelesen. Beim Schließen vor diesem Zeitpunkt darf der ausstehende Aufruf keinen Eintrag verändern. Die Prüfung erwartet die zuletzt gewählte Position innerhalb derselben Sitzung. Die Position des Hauptfensters bestimmt das Betriebssystem.

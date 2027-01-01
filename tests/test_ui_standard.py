@@ -133,7 +133,7 @@ with TemporaryDirectory() as tmp:
         owner = Mock()
         owner.winfo_rootx.return_value, owner.winfo_rooty.return_value = 100, 100
         owner.winfo_width.return_value, owner.winfo_height.return_value = 600, 400
-        root = SimpleNamespace()
+        root = SimpleNamespace(after_idle=lambda callback: callback())
         def create(session, kind):
             child = Mock(spec=self.tk.Toplevel)
             child.master = Mock()
@@ -157,7 +157,7 @@ with TemporaryDirectory() as tmp:
             geometry.assert_called_with(again, '+50+70')
             other = create(root, 'settings')
             geometry.assert_called_with(other, '+250+200')
-            new = create(SimpleNamespace(), 'help')
+            new = create(SimpleNamespace(after_idle=lambda callback: callback()), 'help')
             geometry.assert_called_with(new, '+250+200')
             area.side_effect = lambda w, x, y: (-1000, 0, 0, 800) if x < 0 else (0, 0, 1200, 800)
             first.winfo_x.return_value = -500
