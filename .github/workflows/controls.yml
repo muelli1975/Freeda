@@ -8,6 +8,59 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
+  original-linux-drawing:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[original-drawing-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        # Development version, UI script and dependency lock from run 52879214263.
+        ref: 34f3cf220306f94727dced825920980e72e8d57e
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Verify the historical source and restore desktop dependencies
+      run: |
+        test "$(git rev-parse HEAD)" = "34f3cf220306f94727dced825920980e72e8d57e"
+        sudo apt-get update -qq
+        sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core gdb
+        python -m pip install -r requirements-build.txt packaging==26.4
+        python scripts/prepare_exiftool.py
+        python -c 'import tkinter; print(tkinter.Tcl().eval("info patchlevel"))'
+    - name: Replay the unmodified test in fresh processes and record the last completed frames
+      shell: bash
+      run: |
+        set -euo pipefail
+        export DEBUGINFOD_URLS=
+        export PYTHONFAULTHANDLER=1
+        bad=0
+        for mode in plain plain-again debug-allocator debugger; do
+          log="$RUNNER_TEMP/draw-$mode.log"
+          target="$RUNNER_TEMP/images-$mode"
+          cmd=(python scripts/check_family_ui.py)
+          if [[ "$mode" = debug-allocator ]]; then
+            cmd=(env PYTHONMALLOC=debug "${cmd[@]}")
+          elif [[ "$mode" = debugger ]]; then
+            cmd=(gdb -nx -batch -ex 'set pagination off' -ex 'set print thread-events off'
+              -ex run -ex 'thread apply all bt 30' -ex continue --args "${cmd[@]}")
+          fi
+          status=0
+          timeout 110 xvfb-run -a -s "-screen 0 2560x1920x24" "${cmd[@]}" > "$log" 2>&1 || status=$?
+          cat "$log"
+          mv build/family-ui "$target"
+          ls -rt "$target"
+          echo "REPLAY $mode status=$status frames=$(find "$target" -name '*.png' | wc -l)"
+          if ! grep -q 'restart restores language' "$log" || grep -Eq 'received signal|Fatal Python error|Exception in Tkinter callback|Segmentation fault' "$log"; then bad=1; fi
+          if [[ "$mode" = debugger ]]; then
+            grep -q 'exited normally' "$log" || bad=1
+          elif (( status != 0 )); then bad=1; fi
+          for language in Deutsch English; do
+            test -s "$target/guide-$language-1280-1.25.png" || bad=1
+          done
+        done
+        exit "$bad"
   x11-input:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[x11-input-test]')
     runs-on: ubuntu-24.04
