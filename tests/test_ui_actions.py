@@ -53,7 +53,7 @@ class OfflineReference(unittest.TestCase):
             self.assertIn(token, data.decode("utf-8"))
         module = (root / "src/freeda/ui_standard.py").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(sha256(module).hexdigest(),
-                         "c7971d6cfe4bccbf42668bbcb80ffe77f5c04afcb68902fb7ab5f2a4d7098c6e")
+                         "4f8150c38e08715c61693c6ce9fa51d6969d68e21b280bd15613f5ef39b44677")
 
 
 class RequiredActions(unittest.TestCase):

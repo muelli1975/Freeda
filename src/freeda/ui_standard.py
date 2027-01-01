@@ -462,9 +462,20 @@ def place_dialog(window, kind, size=None):
     saved = positions.get(kind)
     window.update_idletasks()
     if not hasattr(window, '_position_binding'):
-        def remember(event):
-            if event.widget is window and window.winfo_ismapped() and window.wm_state() == 'normal':
+        import sys
+
+        def record():
+            if window.winfo_exists() and window.winfo_ismapped() and window.wm_state() == 'normal':
                 positions[kind] = (window.winfo_x(), window.winfo_y())
+
+        def remember(event):
+            if event.widget is not window:
+                return
+            record()
+            # On Aqua the native frame can finish moving after Configure.
+            # Schedule on the root so closing the dialog cannot strand a Tcl command.
+            if sys.platform == 'darwin':
+                root.after_idle(record)
 
         window._position_binding = tk.Misc.bind(window, '<Configure>', remember, add='+')
     if size is None:

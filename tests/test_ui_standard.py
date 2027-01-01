@@ -99,7 +99,7 @@ with TemporaryDirectory() as tmp:
                          (60, -799))
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'c7971d6cfe4bccbf42668bbcb80ffe77f5c04afcb68902fb7ab5f2a4d7098c6e', 'ui_ctk.py': '77478f9564080add42996896634c43de1c632426dfa4a8a80aec24461857ce3a'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '4f8150c38e08715c61693c6ce9fa51d6969d68e21b280bd15613f5ef39b44677', 'ui_ctk.py': '77478f9564080add42996896634c43de1c632426dfa4a8a80aec24461857ce3a'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -167,6 +167,32 @@ with TemporaryDirectory() as tmp:
             area.side_effect = None
             fallback = create(root, 'help')
             geometry.assert_called_with(fallback, '+250+200')
+
+    def test_aqua_move_commits_after_configure(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        root = SimpleNamespace(after_idle=Mock())
+        child = Mock(spec=self.tk.Toplevel)
+        child.master = Mock()
+        owner = child.master.winfo_toplevel.return_value
+        owner.winfo_rootx.return_value = owner.winfo_rooty.return_value = 0
+        owner.winfo_width.return_value = owner.winfo_height.return_value = 500
+        child._root.return_value = root
+        child.wm_state.return_value = 'normal'
+        child.winfo_x.return_value, child.winfo_y.return_value = 190, 198
+        with patch('sys.platform', 'darwin'), patch.object(self.tk.Misc, 'bind') as bind, \
+                patch.object(self.tk.Wm, 'wm_geometry'), patch.object(self.ui, 'logical_px', return_value=40), \
+                patch.object(self.ui, 'hint_area', return_value=(0, 0, 1200, 800)):
+            self.ui.place_dialog(child, 'sample', (200, 100))
+            bind.call_args.args[2](SimpleNamespace(widget=child))
+            child.winfo_x.return_value, child.winfo_y.return_value = 40, 55
+            finish = root.after_idle.call_args.args[0]
+            finish()
+            self.assertEqual(root._dialog_positions['sample'], (40, 55))
+            child.winfo_exists.return_value = False
+            child.winfo_x.return_value = 0
+            finish()
+            self.assertEqual(root._dialog_positions['sample'], (40, 55))
 
     def test_owned_dialog_centers_then_reopens_at_moved_position(self):
         root = self.window()
