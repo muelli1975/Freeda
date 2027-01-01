@@ -12,5 +12,68 @@
     0.688
   ],
   "mode": "probe",
-  "workflow_commit": "ddb28a8b2f23ddd32626c70f0bcbac0e4db84cd6"
+  "workflow_commit": "ddb28a8b2f23ddd32626c70f0bcbac0e4db84cd6",
+  "regular_timing_run": {
+    "commit": "a2fcd38262ce71acc38a56bbde7b2c6783c991ae",
+    "archive_sha256": "1081ceeb854c4fb230ab1dcec7f3e016a5c58f716529a84cb6390c83283b95e3",
+    "exe_sha256": "e807ac41b4667109e6a95d913a3323c170c71c65b948a61132b49891d399cea6",
+    "first": 0.938,
+    "workflow_job": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+  },
+  "medians": {
+    "Freeda/1.4/Windows_x64/regular/normal/144-96-120/144/0": {
+      "seconds": 0.89,
+      "samples": [
+        0.89,
+        0.875,
+        0.891
+      ],
+      "evidence": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+    },
+    "Freeda/1.4/Windows_x64/regular/normal/144-96-120/144/1": {
+      "seconds": 0.906,
+      "samples": [
+        0.906,
+        0.859,
+        0.907
+      ],
+      "evidence": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+    },
+    "Freeda/1.4/Windows_x64/regular/normal/144-96-120/96/0": {
+      "seconds": 0.875,
+      "samples": [
+        0.875,
+        0.891,
+        0.875
+      ],
+      "evidence": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+    },
+    "Freeda/1.4/Windows_x64/regular/normal/144-96-120/96/1": {
+      "seconds": 0.875,
+      "samples": [
+        0.875,
+        0.875,
+        0.859
+      ],
+      "evidence": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+    },
+    "Freeda/1.4/Windows_x64/regular/normal/144-96-120/120/0": {
+      "seconds": 0.859,
+      "samples": [
+        0.875,
+        0.859,
+        0.859
+      ],
+      "evidence": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+    },
+    "Freeda/1.4/Windows_x64/regular/normal/144-96-120/120/1": {
+      "seconds": 0.875,
+      "samples": [
+        0.875,
+        0.875,
+        0.875
+      ],
+      "evidence": "https://github.com/muelli1975/Freeda/actions/runs/53194657720/job/164727771006"
+    }
+  }
 }
