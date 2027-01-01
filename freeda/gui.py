@@ -648,6 +648,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         )
         self.sidebar.grid(row=1, column=0, sticky="nsew")
         self.sidebar.grid_columnconfigure(0, weight=1)
+        tk.Misc.bind(self.sidebar, "<Unmap>", self._sidebar_unmapped, add="+")
 
         self.preview_panel = ctk.CTkFrame(
             self,
@@ -978,6 +979,22 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self._caption_size_changed(self.caption_size_var.get())
         self._aspect_changed(self.aspect_var.get(), clear=False)
         self._refresh_layout_controls()
+
+    def _sidebar_unmapped(self, event):
+        if event.widget is self.sidebar:
+            self.after_idle(self._restore_sidebar_extent)
+
+    def _restore_sidebar_extent(self):
+        # A preset can shorten the frame past the top of the viewport. Tk
+        # then unmaps the canvas window before CTk receives Configure.
+        # Let Tk clamp the offset to the actual content, preserving normal
+        # scrolling and leaving hidden or minimized windows alone.
+        canvas = self.sidebar._parent_canvas
+        if not canvas.winfo_exists() or not canvas.winfo_viewable() or self.sidebar.winfo_ismapped():
+            return
+        bounds = canvas.bbox("all")
+        if bounds and canvas.canvasy(0) >= bounds[3]:
+            canvas.configure(scrollregion=bounds)
 
     def _sidebar_separator(self, parent, row):
         # A native frame keeps the 1 px rule visible under Tk scaling.
