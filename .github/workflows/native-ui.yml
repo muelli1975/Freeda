@@ -146,7 +146,7 @@ jobs:
         retention-days: 1
         if-no-files-found: warn
     - name: Stage only the test archive
-      uses: muelli1975/StereoFine/.github/actions/release-desktop@b3d0e7c9ef0d1bfaf5a1bc587c8c7c71a81f6245
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@5b99fd7fd24feeba4152e807db8dd12ac5a201da
       id: stage
       with:
         mode: stage
@@ -159,7 +159,7 @@ jobs:
     - name: Observe first launch and restart on the native desktop
       env:
         CHECK_NATIVE_INPUT: '1'
-      uses: muelli1975/StereoFine/.github/actions/release-desktop@b3d0e7c9ef0d1bfaf5a1bc587c8c7c71a81f6245
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@5b99fd7fd24feeba4152e807db8dd12ac5a201da
       with:
         mode: native
         app: Freeda
