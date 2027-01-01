@@ -8,8 +8,19 @@ from unittest.mock import patch
 import customtkinter as ctk
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from freeda import gui
+if __name__ == "__main__" and "--package" in sys.argv:
+    import hashlib
+    from packaged_modules import load_shipped
+
+    exe = Path(sys.argv[2]).resolve(strict=True)
+    with exe.open("rb") as binary:
+        print("MENU PACKAGE", hashlib.file_digest(binary, "sha256").hexdigest(), flush=True)
+    reader = load_shipped(exe, ("freeda",), resource_dir=exe.parent / "_internal")
+    from freeda import gui, ui_ctk
+    assert gui.__loader__ is reader and ui_ctk.__loader__ is reader
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from freeda import gui
 
 
 def option_menus(parent):
@@ -18,6 +29,39 @@ def option_menus(parent):
             yield child
         else:
             yield from option_menus(child)
+
+
+def check_x11_menu(menu):
+    """Verify actual CTk colours and ensure a lock cannot redraw the outline."""
+    if menu.tk.call("tk", "windowingsystem") != "x11":
+        return
+    canvas = menu._canvas
+    menu._on_leave()
+    initial = menu.cget("state"), menu.get(), menu.winfo_width(), menu.winfo_height()
+    initial_text = menu._text_label.cget("fg")
+    initial_arrow = canvas.itemcget("dropdown_arrow", "fill")
+    initial_fill = canvas.itemcget("inner_parts_right", "fill")
+    assert initial[0] == "normal" and initial_arrow and initial_fill
+    with patch.object(canvas, "itemconfig", wraps=canvas.itemconfig) as configure:
+        menu.configure(state="disabled")
+        assert menu._text_label.cget("fg") == menu._apply_appearance_mode(menu._text_color_disabled)
+        assert canvas.itemcget("dropdown_arrow", "fill") != initial_arrow
+        assert canvas.itemcget("inner_parts_right", "fill") == initial_fill
+        menu.configure(state="normal")
+        assert menu._text_label.cget("fg") == initial_text
+        assert canvas.itemcget("dropdown_arrow", "fill") == initial_arrow
+        assert not any("outline" in call.kwargs for call in configure.call_args_list)
+        assert not any(call.args[0] == "inner_parts_right" for call in configure.call_args_list)
+        menu._on_enter()
+        assert canvas.itemcget("inner_parts_right", "fill") != initial_fill
+        menu.configure(state="disabled")
+        assert canvas.itemcget("inner_parts_right", "fill") == initial_fill
+        menu.configure(state="normal")
+        assert canvas.itemcget("inner_parts_right", "fill") != initial_fill
+        menu._on_leave()
+        assert not any("outline" in call.kwargs for call in configure.call_args_list)
+    assert (menu.cget("state"), menu.get(), menu.winfo_width(), menu.winfo_height()) == initial
+    print("X11 menu paint verified", menu.get(), flush=True)
 
 
 def exercise(root):
@@ -42,6 +86,7 @@ def exercise(root):
                 root.update()
                 mapped = [m for m in menus if m.winfo_viewable()]
                 assert mapped
+                check_x11_menu(root.language_menu)
                 print("Cycle", scale, mode, language, len(mapped), flush=True)
                 for i in range(10):
                     root.geometry("1000x700" if i % 2 == 0 else "1280x860")

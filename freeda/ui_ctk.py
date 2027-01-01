@@ -149,6 +149,26 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
         value = self.get()
         return value if face.measure(value) > label.winfo_width() - 6 and not label.winfo_pixels(label.cget("wraplength")) else ""
 
+    _state_only = False
+
+    def configure(self, **kwargs):
+        # X11/Tk 8.6.14 can crash in Tk_ConfigOutlineGC while redrawing
+        # unchanged menu outlines. Keep CTk's state and cursor handling.
+        if kwargs.keys() != {"state"} or self.tk.call("tk", "windowingsystem") != "x11":
+            return super().configure(**kwargs)
+        self._state_only = True
+        try:
+            return super().configure(**kwargs)
+        finally:
+            self._state_only = False
+
+    def _draw(self, *args, **kwargs):
+        if not self._state_only:
+            return super()._draw(*args, **kwargs)
+        color = self._text_color_disabled if self._state == "disabled" else self._text_color
+        self._text_label.configure(fg=self._apply_appearance_mode(color))
+        self._paint()
+
     def _open_key(self):
         self.invoke()
         return "break"
@@ -160,7 +180,8 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
 
     def _paint(self):
         enabled = self._state != "disabled"
-        self._canvas.itemconfig("inner_parts_right", fill="#282828" if enabled and self._over else "#202020")
+        if not self._state_only or self._over:
+            self._canvas.itemconfig("inner_parts_right", fill="#282828" if enabled and self._over else "#202020")
         self._canvas.itemconfig("dropdown_arrow", fill=ui.LIGHT if enabled else ui.MUTED)
         self._outline(ui.LIGHT if enabled and self._focused else None, dash=True)
 

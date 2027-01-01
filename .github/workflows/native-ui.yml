@@ -104,6 +104,16 @@ jobs:
         esac
         echo "target=$target" >> "$GITHUB_OUTPUT"
       id: package
+    - name: Load the shared PyInstaller module reader
+      if: runner.os == 'Linux'
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        repository: muelli1975/StereoFine
+        ref: 7ba524c6f14100bba679c63d7109bf5e5b43782a
+        path: menu-checks
+        sparse-checkout-cone-mode: false
+        sparse-checkout: /tests/packaged_modules.py
+        persist-credentials: false
     - name: Exercise F1 and the help button twice per language in the extracted Linux package
       if: runner.os == 'Linux'
       shell: bash
@@ -117,6 +127,8 @@ jobs:
         sha256sum "$folder/Freeda/Freeda" | tee -a help-evidence/input.txt
         xvfb-run -a -s "-screen 0 1366x768x24" bash -ec 'openbox >"$RUNNER_TEMP/openbox.log" 2>&1 & sleep 1
           python tests/package_help_linux.py "$1" "$GITHUB_SHA"' -- "$folder/Freeda/Freeda" | tee help-evidence/actions.txt
+        PYTHONMALLOC=debug PYTHONPATH="$PWD/menu-checks/tests" xvfb-run -a -s "-screen 0 2560x1920x24" \
+          python -u -X faulthandler tests/busy_cycles.py --package "$folder/Freeda/Freeda"
     - uses: actions/upload-artifact@v4
       if: always() && runner.os == 'Linux'
       with:

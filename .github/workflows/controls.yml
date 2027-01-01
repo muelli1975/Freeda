@@ -8,172 +8,6 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
-  linux-menu-trace:
-    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[drawing-trace-test]')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        revision: [historical, current]
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ matrix.revision == 'historical' && '34f3cf220306f94727dced825920980e72e8d57e' || github.sha }}
-        persist-credentials: false
-    - uses: actions/setup-python@v5
-      with:
-        python-version: 3.12.10
-    - name: Verify the tested revision and Tk build
-      run: |
-        git rev-parse HEAD
-        sudo apt-get update -qq
-        sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core gdb
-        python -m pip install -r requirements-build.txt packaging==26.4
-        python scripts/prepare_exiftool.py
-        python -c 'import tkinter, _tkinter; print(tkinter.Tcl().eval("info patchlevel"), _tkinter.__file__)'
-        nl -ba "$(python -c 'import customtkinter as c; print(c.__path__[0])')/windows/widgets/ctk_optionmenu.py" | sed -n '188,221p;268,310p'
-    - name: Check the X11 state-only update in this disposable working copy
-      run: |
-        python - <<'PY'
-        from pathlib import Path
-        path = Path("freeda/ui_ctk.py")
-        src = path.read_text(encoding="utf8")
-        key = '    def _open_key(self):'
-        fill = '        self._canvas.itemconfig("inner_parts_right", fill='
-        assert src.count(key) == src.count(fill) == 1
-        update = '''    _state_only = False
-        
-            def configure(self, **kwargs):
-                # X11/Tk 8.6.14 can crash in Tk_ConfigOutlineGC while redrawing
-                # unchanged menu outlines. Keep CTk's state and cursor handling.
-                if kwargs.keys() != {"state"} or self.tk.call("tk", "windowingsystem") != "x11":
-                    return super().configure(**kwargs)
-                self._state_only = True
-                try:
-                    return super().configure(**kwargs)
-                finally:
-                    self._state_only = False
-        
-            def _draw(self, *args, **kwargs):
-                if not self._state_only:
-                    return super()._draw(*args, **kwargs)
-                color = self._text_color_disabled if self._state == "disabled" else self._text_color
-                self._text_label.configure(fg=self._apply_appearance_mode(color))
-                self._paint()
-        
-        '''
-        src = src.replace(key, update + key)
-        src = src.replace(fill, '        if not self._state_only or self._over:\n    ' + fill)
-        path.write_text(src, encoding="utf8")
-        PY
-        git diff -- freeda/ui_ctk.py
-    - name: Trace UI lock and repaint in separate processes
-      shell: bash
-      env:
-        REVISION: ${{ matrix.revision }}
-      run: |
-        set -euo pipefail
-        export DEBUGINFOD_URLS=
-        for i in {1..6}; do
-          log="$RUNNER_TEMP/gdb-$i.log"
-          status=0
-          timeout 100 xvfb-run -a -s "-screen 0 2560x1920x24" gdb -nx -batch -return-child-result \
-            -ex 'set pagination off' -ex 'set print thread-events off' \
-            -ex 'set disable-randomization off' -ex 'set environment PYTHONMALLOC debug' \
-            -ex 'set environment PYTHONUNBUFFERED 1' -ex 'set environment PYTHONFAULTHANDLER 1' \
-            -ex run -ex 'thread apply all bt 34' \
-            --args python scripts/check_family_ui.py > "$log" 2>&1 || status=$?
-          cat "$log"
-          echo "DRAW $REVISION pass=$i status=$status"
-          if grep -q 'received signal SIGSEGV' "$log"; then
-            ls -rt build/family-ui
-            exit 1
-          fi
-          test "$status" = 0
-          grep -q 'exited normally' "$log"
-          grep -q 'restart restores language' "$log"
-          if [[ "$REVISION" = current ]] && grep -Eq 'invalid command name|Exception in Tkinter callback' "$log"; then exit 1; fi
-          mv build/family-ui "$RUNNER_TEMP/images-$i"
-        done
-  original-linux-drawing:
-    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[original-drawing-test]')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        # Development version, UI script and dependency lock from run 52879214263.
-        ref: 34f3cf220306f94727dced825920980e72e8d57e
-        persist-credentials: false
-    - uses: actions/setup-python@v5
-      with:
-        python-version: 3.12.10
-    - name: Verify the historical source and restore desktop dependencies
-      run: |
-        test "$(git rev-parse HEAD)" = "34f3cf220306f94727dced825920980e72e8d57e"
-        sudo apt-get update -qq
-        sudo apt-get install -y python3-tk xvfb xauth fonts-dejavu-core gdb
-        python -m pip install -r requirements-build.txt packaging==26.4
-        python scripts/prepare_exiftool.py
-        python -c 'import tkinter; print(tkinter.Tcl().eval("info patchlevel"))'
-    - name: Compare original replay and the current test cleanup on the same historical source
-      shell: bash
-      run: |
-        set -euo pipefail
-        export DEBUGINFOD_URLS=
-        export PYTHONFAULTHANDLER=1
-        bad=0
-        export PYTHONUNBUFFERED=1
-        # Retain the old script. For the last pass only, apply the timer disposal
-        # from the current check before constructing the second interpreter.
-        python - <<'PY'
-        from pathlib import Path
-        source = Path('scripts/check_family_ui.py').read_text(encoding='utf8')
-        original = '                app.destroy()'
-        assert source.count(original) == 1
-        clean = ('                for job in app.tk.splitlist(app.tk.call("after", "info")):\n'
-                 '                    app.tk.call("after", "cancel", job)\n' + original)
-        Path('scripts/replay_clean.py').write_text(source.replace(original, clean), encoding='utf8')
-        PY
-        for mode in plain debug-allocator debugger cleanup; do
-          log="$RUNNER_TEMP/draw-$mode.log"
-          target="$RUNNER_TEMP/images-$mode"
-          cmd=(python scripts/check_family_ui.py)
-          if [[ "$mode" = cleanup ]]; then
-            cmd=(python scripts/replay_clean.py)
-          elif [[ "$mode" = debug-allocator ]]; then
-            cmd=(env PYTHONMALLOC=debug "${cmd[@]}")
-          elif [[ "$mode" = debugger ]]; then
-            cmd=(gdb -nx -batch -return-child-result -ex 'set pagination off' -ex 'set print thread-events off'
-              -ex run -ex 'thread apply all bt 30' --args "${cmd[@]}")
-          fi
-          status=0
-          timeout 110 xvfb-run -a -s "-screen 0 2560x1920x24" "${cmd[@]}" > "$log" 2>&1 || status=$?
-          cat "$log"
-          mv build/family-ui "$target"
-          ls -rt "$target"
-          echo "REPLAY $mode status=$status frames=$(find "$target" -name '*.png' | wc -l)"
-          if ! grep -q 'restart restores language' "$log" || grep -Eq 'received signal|Fatal Python error|Exception in Tkinter callback|Segmentation fault' "$log"; then bad=1; fi
-          if [[ "$mode" = debugger ]]; then
-            grep -q 'exited normally' "$log" || bad=1
-          fi
-          if (( status != 0 )); then bad=1; fi
-          test "$(find "$target" -name '*.png' | wc -l)" = 24 || bad=1
-          # Only the original interpreter restart may report these two known callbacks.
-          if ! awk -v mode="$mode" '
-            /Freeda real Enter/ {stage=1}
-            /restart restores/ {stage=2}
-            /invalid command name/ {
-              if (mode=="cleanup" || stage!=1 || $0 !~ /"[0-9]+(update|check_dpi_scaling)"$/) exit 1
-              print "ORIGINAL TIMER", mode, $0
-            }
-          ' "$log"; then bad=1; fi
-          for language in Deutsch English; do
-            test -s "$target/guide-$language-1280-1.25.png" || bad=1
-          done
-        done
-        exit "$bad"
   x11-input:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[x11-input-test]')
     runs-on: ubuntu-24.04
@@ -273,12 +107,15 @@ jobs:
           echo "Freeda UI pass $iteration ${alloc[*]}"
           log="$RUNNER_TEMP/gui-$iteration.log"
           xvfb-run -a -s "-screen 0 2560x1920x24" gdb -nx -batch \
-            "${alloc[@]}" -ex 'set pagination off' -ex 'set print thread-events off' -ex 'run' \
-            -ex 'thread apply all bt 22' -ex 'continue' \
+            "${alloc[@]}" -ex 'set disable-randomization off' -ex 'set pagination off' -ex 'set print thread-events off' -ex 'run' \
+            -ex 'thread apply all bt 34' \
             --args python -u -X faulthandler "$script" > "$log" 2>&1 || true
           cat "$log"
           grep -q 'exited normally' "$log"
           grep -q "$expected" "$log"
+          if (( iteration % 2 != 0 )); then
+            test "$(grep -c '^X11 menu paint verified' "$log")" -eq 12
+          fi
           if grep -Eq 'received signal|Exception in Tkinter callback|invalid command name|Fatal Python error' "$log"; then exit 1; fi
         done
     - name: Check native Tk drawing during the complete GUI sequence
