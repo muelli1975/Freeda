@@ -29,22 +29,36 @@ jobs:
         python -m pip install -r requirements-build.txt packaging==26.4
         python scripts/prepare_exiftool.py
         python -c 'import tkinter; print(tkinter.Tcl().eval("info patchlevel"))'
-    - name: Replay the unmodified test in fresh processes and record the last completed frames
+    - name: Compare original replay and the current test cleanup on the same historical source
       shell: bash
       run: |
         set -euo pipefail
         export DEBUGINFOD_URLS=
         export PYTHONFAULTHANDLER=1
         bad=0
-        for mode in plain plain-again debug-allocator debugger; do
+        export PYTHONUNBUFFERED=1
+        # Retain the old script. For the last pass only, apply the timer disposal
+        # from the current check before constructing the second interpreter.
+        python - <<'PY'
+        from pathlib import Path
+        source = Path('scripts/check_family_ui.py').read_text(encoding='utf8')
+        original = '                app.destroy()'
+        assert source.count(original) == 1
+        clean = ('                for job in app.tk.splitlist(app.tk.call("after", "info")):\n'
+                 '                    app.tk.call("after", "cancel", job)\n' + original)
+        Path('scripts/replay_clean.py').write_text(source.replace(original, clean), encoding='utf8')
+        PY
+        for mode in plain debug-allocator debugger cleanup; do
           log="$RUNNER_TEMP/draw-$mode.log"
           target="$RUNNER_TEMP/images-$mode"
           cmd=(python scripts/check_family_ui.py)
-          if [[ "$mode" = debug-allocator ]]; then
+          if [[ "$mode" = cleanup ]]; then
+            cmd=(python scripts/replay_clean.py)
+          elif [[ "$mode" = debug-allocator ]]; then
             cmd=(env PYTHONMALLOC=debug "${cmd[@]}")
           elif [[ "$mode" = debugger ]]; then
-            cmd=(gdb -nx -batch -ex 'set pagination off' -ex 'set print thread-events off'
-              -ex run -ex 'thread apply all bt 30' -ex continue --args "${cmd[@]}")
+            cmd=(gdb -nx -batch -return-child-result -ex 'set pagination off' -ex 'set print thread-events off'
+              -ex run -ex 'thread apply all bt 30' --args "${cmd[@]}")
           fi
           status=0
           timeout 110 xvfb-run -a -s "-screen 0 2560x1920x24" "${cmd[@]}" > "$log" 2>&1 || status=$?
@@ -55,7 +69,18 @@ jobs:
           if ! grep -q 'restart restores language' "$log" || grep -Eq 'received signal|Fatal Python error|Exception in Tkinter callback|Segmentation fault' "$log"; then bad=1; fi
           if [[ "$mode" = debugger ]]; then
             grep -q 'exited normally' "$log" || bad=1
-          elif (( status != 0 )); then bad=1; fi
+          fi
+          if (( status != 0 )); then bad=1; fi
+          test "$(find "$target" -name '*.png' | wc -l)" = 24 || bad=1
+          # Only the original interpreter restart may report these two known callbacks.
+          if ! awk -v mode="$mode" '
+            /Freeda real Enter/ {stage=1}
+            /restart restores/ {stage=2}
+            /invalid command name/ {
+              if (mode=="cleanup" || stage!=1 || $0 !~ /"[0-9]+(update|check_dpi_scaling)"$/) exit 1
+              print "ORIGINAL TIMER", mode, $0
+            }
+          ' "$log"; then bad=1; fi
           for language in Deutsch English; do
             test -s "$target/guide-$language-1280-1.25.png" || bad=1
           done
