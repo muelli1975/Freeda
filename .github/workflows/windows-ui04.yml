@@ -126,6 +126,7 @@ jobs:
       run: xvfb-run -a python -u -m unittest discover -s tests -p test_ui_standard.py -v
     - name: Check standalone dialogs with their own keyboard handling
       run: xvfb-run -a python -u tests/test_app_dialogs.py -v
+    - run: xvfb-run -a python -u -m unittest discover -s tests -p test_guide_layout.py -v
     - run: python3 tests/test_package_notices.py -v
     - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py
 

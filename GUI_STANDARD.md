@@ -55,8 +55,8 @@ StereoFine ist die Referenz für den Zeilenabstand. Alle Maße gelten bei 100 % 
 ## Geltungsbereich und Nachweise
 
 - Die [lokale Normfassung 0.10](docs/standards/Gestaltungs-und-Bedienstandard_0.10.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/ba56867b165527c1e185a07ed65174cffac12595/docs/standards/Gestaltungs-und-Bedienstandard_0.10.md). Die Git-Dateikennung lautet `d1de875d018e0906c4fb5c2b213971f645fbaa64`. Der Abgleich funktioniert ohne Netzwerk.
-- Die Konstante `STANDARD` in [`ui_standard.py`](freeda/ui_standard.py) nennt die Fassung des gemeinsamen Tk-Bausteins. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
-- Der lokale CustomTkinter-Adapter in [`freeda/ui_ctk.py`](freeda/ui_ctk.py) setzt die Interaktion für zusammengesetzte Felder um. Die lokale Prüfsumme in `tests/test_ui_standard.py` erfasst seine programmspezifische Fassung.
+- Die Konstante `STANDARD` in [`ui_standard.py`](src/freeda/ui_standard.py) nennt die Fassung des gemeinsamen Tk-Bausteins. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
+- Der lokale CustomTkinter-Adapter in [`freeda/ui_ctk.py`](src/freeda/ui_ctk.py) setzt die Interaktion für zusammengesetzte Felder um. Die lokale Prüfsumme in `tests/test_ui_standard.py` erfasst seine programmspezifische Fassung.
 - Die Windows-Messung 0.5 prüft in der Messfassung zusätzliche interne Zustände. Die reguläre Fassung wird von außen auf Fensterstart, Bedienung und Schließen geprüft. Maßgeblich sind die tatsächlich ausgeführten Fälle mit Archivprüfsumme. Eine bestandene Quellprüfung lässt noch keine Aussage über den Paketstart zu.
 - `python tests/test_ui_actions.py` prüft Normkopie, Baustein, Pflichtaktionen und Gegenproben. Bei einer neuen Fassung Referenz, lokale Kopie und Prüfwerte gemeinsam aktualisieren. Vor dem Austausch die unten aufgeführten Besonderheiten am Programm nachprüfen.
 
@@ -91,7 +91,7 @@ Beim erneuten Öffnen eines Dialogs darf eine weitere Taste den bereits eingeric
 
 ## Wartung
 
-Die lokalen Module [ui_standard.py](freeda/ui_standard.py), [ui_ctk.py](freeda/ui_ctk.py), [ui_sidebar.py](freeda/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
+Die lokalen Module [ui_standard.py](src/freeda/ui_standard.py), [ui_ctk.py](src/freeda/ui_ctk.py), [ui_sidebar.py](src/freeda/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
 
 Änderungen an den gemeinsamen Regeln zuerst in der zentralen Referenz dokumentieren. Bei einer Übernahme die Module mit dem gemeinsamen Stand vergleichen, Prüfsummen abgleichen und die Bedienung am jeweiligen Programm prüfen.
 
@@ -102,3 +102,7 @@ Abschnitt 9 der Referenz gilt auch für diese Fassung. Am fertigen Paket den ers
 ### Offener Befund zur Windows-Startposition
 
 Windows kann ein Hauptfenster trotz passender Größe beim gestaffelten Öffnen teilweise über den Arbeitsbereich hinaus platzieren. Die Position bleibt vollständig dem Betriebssystem überlassen. Die Startprüfung protokolliert den unveränderten Rahmen und meldet Überstände. Übergröße, nicht erreichbare Titelleisten, instabile Abmessungen oder überstehende Dialoge bleiben Fehler. Nur der getrennte Bedienungstest darf sein eigenes Fenster vor den Mausklicks ohne Größenänderung in die Arbeitsfläche verschieben.
+
+### Offener macOS-Befund bei internen Dialogen
+
+Im Test mit Tk auf Apple Silicon und Intel wurde der Dialog nach einem Verschieben von (190, 198) nach (40, 55) innerhalb derselben Sitzung wieder bei (190, 198) geöffnet. Der gespeicherte Wert entsprach selbst nach zwei Sekunden noch der ersten Position. Die Prüfung erwartet weiterhin die zuletzt gewählte Position. Die Ursache ist offen. Der Befund betrifft das interne Testfenster, die Position des Hauptfensters bestimmt das Betriebssystem.
