@@ -348,6 +348,7 @@ class CropDialog(LocalisedUI, AppWindow):
         self.bind("<KeyPress>", self._key)
         self._preview_poll = self.after(30, self._poll_preview)
         self.schedule_preview()
+        ui.place_dialog(self, 'crop')
         self.finish_opening()
         self.grab_set()
 
@@ -779,7 +780,9 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                     button.pack(fill="x", pady=2)
                     button.bind("<Enter>", lambda e, n=name: show_sample(n), add="+")
         search.trace_add("write", populate)
+        # Measure the font list before placing the dialog.
         populate()
+        ui.place_dialog(dialog, 'fonts')
         dialog.finish_opening()
         dialog.grab_set()
         entry.focus_set()
@@ -917,6 +920,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         cancel.pack(side="right", padx=(0, ui.GAP_CONTROL))
         entry.bind("<Return>", lambda _e: save())
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
+        ui.place_dialog(dialog, 'preset-name')
         dialog.finish_opening()
         dialog.grab_set()
         entry.focus_set()

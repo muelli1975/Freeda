@@ -234,9 +234,8 @@ def show_guide(parent, title, groups):
     dialog.update_idletasks()
     height = min(max_height, panels.body.winfo_reqheight() + heading.winfo_reqheight()
                  + 2 * inset + px(ui.GAP_CONTROL) + px(ui.GAP_LABEL))
-    x = max(0, min(dialog.winfo_screenwidth() - width, parent.winfo_rootx() + (parent.winfo_width() - width) // 2))
-    y = max(0, min(dialog.winfo_screenheight() - height - px(48), parent.winfo_rooty() + (parent.winfo_height() - height) // 2))
-    dialog.geometry(f'{width}x{height}+{x}+{y}')
+    dialog.geometry(f'{width}x{height}')
+    ui.place_dialog(dialog, 'help', (width, height))
     dialog.minsize(min(340, width), min(170, height))
     def close(_event=None):
         dialog.destroy()
