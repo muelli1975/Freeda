@@ -12,10 +12,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from freeda import gui
 
 
+def option_menus(parent):
+    for child in parent.winfo_children():
+        if isinstance(child, ctk.CTkOptionMenu):
+            yield child
+        else:
+            yield from option_menus(child)
+
+
 def exercise(root):
-    menus = [menu for menu, *_ in root._localized_options if menu is not root.language_menu]
-    menus.append(root.preset_menu)
-    assert len(menus) > 3
+    # Include the fixed header and hidden sections in the same inventory.
+    menus = list(option_menus(root.sidebar_container))
+    expected = {menu for menu, *_ in root._localized_options} | {root.preset_menu}
+    assert root.language_menu in expected and len(expected) > 3
+    assert len(menus) == len(set(menus)) and set(menus) == expected
+    print("BUSY inventory including language and presets", len(menus), flush=True)
     errors = []
     root.report_callback_exception = lambda *exc: errors.append(str(exc[1]))
     count = 0
@@ -36,6 +47,13 @@ def exercise(root):
                     root.geometry("1000x700" if i % 2 == 0 else "1280x860")
                     root.update()
                     previous = {m: (m.cget("state"), m.get()) for m in menus}
+                    assert set(option_menus(root.sidebar_container)) == expected
+                    assert root.language_menu in mapped and root.language_menu.get() == language
+                    # Include a redraw immediately before the lock. Alternate between
+                    # queued and already painted changes without altering the selection.
+                    root.language_menu._canvas.event_generate("<Enter>")
+                    if i % 2:
+                        root.update_idletasks()
                     root._set_busy(True)
                     root.update()
                     assert root._busy and all(m.cget("state") == "disabled" for m in menus)
@@ -43,6 +61,8 @@ def exercise(root):
                     for m in mapped:
                         m.invoke()
                         assert not m._dropdown_menu.winfo_ismapped()
+                    assert all(m.get() == previous[m][1] for m in menus)
+                    root.language_menu._canvas.event_generate("<Leave>")
                     root._set_busy(False)
                     root.update()
                     assert not root._busy and not root._control_states

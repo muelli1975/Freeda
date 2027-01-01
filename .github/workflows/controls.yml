@@ -95,10 +95,19 @@ jobs:
             script=scripts/check_family_ui.py
             expected='restart restores language'
           fi
-          echo "Freeda UI pass $iteration"
+          # Keep one normal pair, then check Python object boundaries and
+          # exercise a different native allocation pattern for both paths.
+          alloc=()
+          if (( iteration == 3 || iteration == 4 )); then
+            alloc=(-ex 'set environment PYTHONMALLOC debug')
+          elif (( iteration >= 5 )); then
+            alloc=(-ex 'set environment PYTHONMALLOC malloc_debug'
+                   -ex 'set environment MALLOC_PERTURB_ 165')
+          fi
+          echo "Freeda UI pass $iteration ${alloc[*]}"
           log="$RUNNER_TEMP/gui-$iteration.log"
           xvfb-run -a -s "-screen 0 2560x1920x24" gdb -nx -batch \
-            -ex 'set pagination off' -ex 'set print thread-events off' -ex 'run' \
+            "${alloc[@]}" -ex 'set pagination off' -ex 'set print thread-events off' -ex 'run' \
             -ex 'thread apply all bt 22' -ex 'continue' \
             --args python -u -X faulthandler "$script" > "$log" 2>&1 || true
           cat "$log"
