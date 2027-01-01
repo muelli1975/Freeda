@@ -189,9 +189,18 @@ with TemporaryDirectory() as tmp:
                 (dialog.winfo_x(), root.winfo_rootx() + 110, 16),
                 (dialog.winfo_y(), root.winfo_rooty() + 100, 40)):
             self.assertLessEqual(abs(actual - expected), tolerance)
+        # Aqua delivers the native move notification asynchronously.
+        import time
         dialog.geometry('+40+55')
-        dialog.update()
-        moved = (dialog.winfo_x(), dialog.winfo_y())
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            dialog.update()
+            moved = (dialog.winfo_x(), dialog.winfo_y())
+            if moved == (40, 55) and root._dialog_positions.get('sample') == moved:
+                break
+            time.sleep(.02)
+        self.assertNotEqual(moved, (root.winfo_rootx() + 110, root.winfo_rooty() + 100))
+        self.assertEqual(root._dialog_positions.get('sample'), moved)
         dialog.destroy()
         reopened = show()
         self.assertEqual((reopened.winfo_x(), reopened.winfo_y()), moved)
