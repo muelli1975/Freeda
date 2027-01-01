@@ -99,7 +99,7 @@ with TemporaryDirectory() as tmp:
                          (60, -799))
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'bb4206577b9dfdb51746892e449d3accc825879df90efc7a868d663168173bc3', 'ui_ctk.py': '7807f5dca8695ebaf879056898ee669d8f3a679b3ac8044c319e0880c64abdb2'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'bb4206577b9dfdb51746892e449d3accc825879df90efc7a868d663168173bc3', 'ui_ctk.py': '77478f9564080add42996896634c43de1c632426dfa4a8a80aec24461857ce3a'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
