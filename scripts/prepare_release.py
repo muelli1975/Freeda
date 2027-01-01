@@ -9,6 +9,6 @@ package = Path(sys.argv[1])
 commit = prepare(ROOT, package, {"src", "scripts", "assets", "tests", "docs", "licenses",
     "Freeda.py", "Freeda.spec", "build_windows.ps1", "requirements-lock.txt", "requirements-build.txt",
     "README.md", "README_DE.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-    "DESIGN_STANDARD_STEREOTOOLS.txt", "AGENTS.md"})
+    "GUI_STANDARD.md", "AGENTS.md"})
 (package/"BUILD_INFO.json").write_text(json.dumps({"commit":commit,"version":__version__,
     "python":sys.version,"platform":sys.platform},indent=2)+"\n")

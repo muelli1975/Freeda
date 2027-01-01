@@ -52,7 +52,7 @@ from release_support import prepare
 commit = prepare(root, package, {"src", "scripts", "assets", "tests", "docs", "licenses",
     "Freeda.py", "Freeda.spec", "build_windows.ps1", "requirements-lock.txt", "requirements-build.txt",
     "README.md", "README_DE.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-    "DESIGN_STANDARD_STEREOTOOLS.txt", "AGENTS.md"})
+    "GUI_STANDARD.md", "AGENTS.md"})
 from portable_layout import install
 install(package)
 (package / "BUILD_INFO.json").write_text(__import__("json").dumps({"commit": commit,
