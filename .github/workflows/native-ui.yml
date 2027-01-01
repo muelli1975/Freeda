@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
       with:
         persist-credentials: false
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: 3.12.10
     - run: python -m pip install -r requirements-lock.txt
@@ -40,7 +40,7 @@ jobs:
       actions: read
     timeout-minutes: 5
     steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         repository: muelli1975/StereoFine
         ref: c4e3b4ad4245963fecf26b3392512affc74fae66
@@ -58,10 +58,10 @@ jobs:
       matrix: ${{ fromJSON(contains(github.event.head_commit.message, '[intel-restarts]') && '{"include":[{"runner":"macos-15-intel","label":"macOS_Intel"}]}' || contains(github.event.head_commit.message, '[apple-check]') && '{"include":[{"runner":"macos-26","label":"macOS_AppleSilicon"}]}' || contains(github.event.head_commit.message, '[linux-only]') && '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"}]}' || '{"include":[{"runner":"ubuntu-24.04","label":"Linux_x64"},{"runner":"macos-15","label":"macOS_AppleSilicon"},{"runner":"macos-15-intel","label":"macOS_Intel"}]}') }}
     runs-on: ${{ matrix.runner }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
       with:
         persist-credentials: false
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: 3.12.10
     - name: Install Linux desktop dependencies
@@ -83,6 +83,14 @@ jobs:
       run: |
         touch "$RUNNER_TEMP/freeda-mac-start"
         python scripts/smoke_binary.py dist/Freeda.app/Contents/MacOS/Freeda
+        icon_bundle=dist/Freeda.app
+        icon_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "$icon_bundle/Contents/Info.plist")
+        [[ "$icon_name" == *.icns ]] || icon_name="$icon_name.icns"
+        icon_file="$icon_bundle/Contents/Resources/$icon_name"
+        test -s "$icon_file"
+        test "$(head -c 4 "$icon_file")" = icns
+        cmp "$icon_file" "$GITHUB_WORKSPACE/assets/Freeda.icns"
+        echo "Verified bundle icon $icon_name"
         python scripts/check_packaged_tools.py dist/Freeda.app/Contents/MacOS/Freeda
     - name: Collect the exact archive and record its checksum
       shell: bash
@@ -107,7 +115,7 @@ jobs:
       id: package
     - name: Load the shared PyInstaller module reader
       if: runner.os == 'Linux'
-      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         repository: muelli1975/StereoFine
         ref: 7ba524c6f14100bba679c63d7109bf5e5b43782a
@@ -130,7 +138,7 @@ jobs:
           python tests/package_help_linux.py "$1" "$GITHUB_SHA"' -- "$folder/Freeda/Freeda" | tee help-evidence/actions.txt
         PYTHONMALLOC=debug PYTHONPATH="$PWD/menu-checks/tests" xvfb-run -a -s "-screen 0 2560x1920x24" \
           python -u -X faulthandler tests/busy_cycles.py --package "$folder/Freeda/Freeda"
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       if: (always() && runner.os == 'Linux') && contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: Freeda-Linux-help
@@ -159,7 +167,7 @@ jobs:
         sha256: ${{ steps.stage.outputs.sha256 }}
     - name: Load the same desktop checks for repeated Intel launches
       if: runner.os == 'macOS' && contains(github.event.head_commit.message, '[intel-restarts]')
-      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         repository: muelli1975/StereoFine
         ref: b3d0e7c9ef0d1bfaf5a1bc587c8c7c71a81f6245
@@ -187,7 +195,7 @@ jobs:
       if: always() && runner.os == 'macOS'
       run: |
         python tests/check_macos_reports.py "$RUNNER_TEMP/freeda-mac-start"
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       if: (always()) && contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: Freeda-1.4-${{ runner.os }}-${{ runner.arch }}-Desktop
@@ -196,7 +204,7 @@ jobs:
         if-no-files-found: warn
     - name: Restore the interpreter containing the verified build dependencies
       if: always() && steps.package.outcome == 'success'
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: 3.12.10
     - name: Run Linux unit tests with a display and reject skipped cases
