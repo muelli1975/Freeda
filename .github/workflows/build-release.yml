@@ -19,6 +19,8 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHONPATH: src
 jobs:
   windows:
     runs-on: windows-2022

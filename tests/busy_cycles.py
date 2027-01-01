@@ -19,7 +19,7 @@ if __name__ == "__main__" and "--package" in sys.argv:
     from freeda import gui, ui_ctk
     assert gui.__loader__ is reader and ui_ctk.__loader__ is reader
 else:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
     from freeda import gui
 
 

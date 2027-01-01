@@ -4,7 +4,7 @@ import json
 import tempfile
 from pathlib import Path
 from dataclasses import replace
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from PIL import Image
 from freeda.gui import FreedaApp, CropDialog, _PRESET_VARIABLES, _NEW_PRESET_VARIABLES
 from freeda.print_layout import print_layout

@@ -6,7 +6,7 @@ icon = root / "assets" / "Freeda.ico"
 
 a = Analysis(
     ["Freeda.py"],
-    pathex=[str(root)],
+    pathex=[str(root / "src"), str(root)],
     binaries=[],
     datas=collect_data_files("customtkinter") + [
         (str(root / "assets" / "ready.wav"), "assets"),

@@ -10,7 +10,7 @@ from unittest.mock import patch
 import customtkinter as ctk
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from freeda import gui
 from scripts.x11_geometry import resize
 

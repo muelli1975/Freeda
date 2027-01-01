@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys, tempfile
 from unittest.mock import patch
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from PIL import Image
 from freeda.gui import FreedaApp
 with tempfile.TemporaryDirectory() as tmp:

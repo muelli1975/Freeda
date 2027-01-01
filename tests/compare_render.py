@@ -8,7 +8,7 @@ from PIL import Image, ImageChops
 
 
 def render(root):
-    sys.path.insert(0, str(root))
+    sys.path.insert(0, str(root / 'src'))
     from freeda import render, print_render, models
     for module in (render, print_render, models):
         assert Path(module.__file__).resolve().is_relative_to(root), module.__file__

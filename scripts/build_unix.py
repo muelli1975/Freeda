@@ -8,7 +8,7 @@ import tarfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root))
+sys.path.insert(0, str(root / 'src'))
 from freeda import __version__
 parser = argparse.ArgumentParser()
 parser.add_argument('--label', required=True)
@@ -17,7 +17,7 @@ labels = {'Linux_x64': ('Linux', 'x86_64'), 'macOS_AppleSilicon': ('Darwin', 'ar
 if labels.get(args.label) != (platform.system(), platform.machine()):
     raise SystemExit('Build label does not match the native host architecture.')
 command = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--windowed',
-    '--name', 'Freeda', '--collect-data', 'customtkinter', '--hidden-import', 'PIL._tkinter_finder',
+    '--paths', str(root/'src'), '--name', 'Freeda', '--collect-data', 'customtkinter', '--hidden-import', 'PIL._tkinter_finder',
     '--add-data', 'assets:assets']
 if sys.platform == 'darwin':
     command += ['--icon', 'assets/Freeda.icns', '--osx-bundle-identifier', 'org.stereotools.freeda']
@@ -43,16 +43,18 @@ if sys.platform == 'darwin':
     subprocess.run(['ditto', str(bundle), str(package / 'Freeda.app')], check=True)
     for signed_bundle in (bundle, package / 'Freeda.app'):
         subprocess.run(['codesign', '--verify', '--deep', '--strict', str(signed_bundle)], check=True)
-for filename in ('README.md', 'README_DE.md', 'README_EN.md', 'QUICKSTART.md', 'docs/releases/1.3.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'):
+for filename in ('THIRD_PARTY_NOTICES.md',):
     (package / filename).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(root / filename, package / filename)
 shutil.copytree(root / 'licenses', package / 'licenses', dirs_exist_ok=True)
 shutil.copytree(root / 'docs/screenshots', package / 'docs/screenshots', dirs_exist_ok=True)
 from release_support import prepare
-commit = prepare(root, package, {"freeda", "scripts", "assets", "tests", "docs", "licenses",
+commit = prepare(root, package, {"src", "scripts", "assets", "tests", "docs", "licenses",
     "Freeda.py", "Freeda.spec", "build_windows.ps1", "requirements-lock.txt", "requirements-build.txt",
-    "README.md", "README_DE.md", "README_EN.md", "QUICKSTART.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+    "README.md", "README_DE.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
     "DESIGN_STANDARD_STEREOTOOLS.txt", "AGENTS.md"})
+from portable_layout import install
+install(package)
 (package / "BUILD_INFO.json").write_text(__import__("json").dumps({"commit": commit,
     "version": __version__, "python": sys.version, "platform": sys.platform}, indent=2)+"\n")
 if sys.platform == 'darwin':

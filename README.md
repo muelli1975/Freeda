@@ -1,5 +1,7 @@
 # Freeda 1.3
 
+[User guide](docs/portable/README_EN.md)
+
 [Downloads and SHA-256](https://github.com/muelli1975/Freeda/releases/tag/v1.3) · [Deutsch](README_DE.md)
 
 Freeda is a local desktop tool for framing and exporting full side-by-side stereo images as Freeview graphics for web and print. Parallel viewing, cross-eyed viewing and combined layouts share the same controls for framing, captions and cropping.

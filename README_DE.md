@@ -1,5 +1,7 @@
 # Freeda 1.3
 
+[Bedienungsanleitung](docs/portable/README_DE.md)
+
 [Downloads und SHA-256](https://github.com/muelli1975/Freeda/releases/tag/v1.3) · [English](README.md)
 
 Freeda ist ein lokales Desktop-Werkzeug zum Einrahmen und Exportieren von Full-SBS-Stereobildern als Freeview-Grafiken für Web und Druck. Parallelblick, Kreuzblick und kombinierte Ansichten nutzen dieselben Einstellungen für Rahmen, Untertitel und Ausschnitte.

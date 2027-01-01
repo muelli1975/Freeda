@@ -5,6 +5,8 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  PYTHONPATH: src
 jobs:
   test:
     runs-on: ubuntu-22.04

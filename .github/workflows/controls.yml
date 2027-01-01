@@ -6,6 +6,7 @@ name: Freeda 1.4 · desktop regression checks
 permissions:
   contents: read
 env:
+  PYTHONPATH: src
   OPENBLAS_NUM_THREADS: '1'
 jobs:
   x11-input:

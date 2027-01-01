@@ -7,6 +7,7 @@ permissions:
   contents: read
   actions: read
 env:
+  PYTHONPATH: src
   OPENBLAS_NUM_THREADS: '1'
 jobs:
   crop-restarts:
@@ -130,7 +131,7 @@ jobs:
         PYTHONMALLOC=debug PYTHONPATH="$PWD/menu-checks/tests" xvfb-run -a -s "-screen 0 2560x1920x24" \
           python -u -X faulthandler tests/busy_cycles.py --package "$folder/Freeda/Freeda"
     - uses: actions/upload-artifact@v4
-      if: always() && runner.os == 'Linux'
+      if: (always() && runner.os == 'Linux') && contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: Freeda-Linux-help
         path: help-evidence/
@@ -187,7 +188,7 @@ jobs:
       run: |
         python tests/check_macos_reports.py "$RUNNER_TEMP/freeda-mac-start"
     - uses: actions/upload-artifact@v4
-      if: always()
+      if: (always()) && contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: Freeda-1.4-${{ runner.os }}-${{ runner.arch }}-Desktop
         path: desktop-evidence/

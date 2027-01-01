@@ -2,7 +2,7 @@
 import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
 from unittest.mock import patch
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from PIL import Image
 from freeda.metadata import find_exiftool_path
 from freeda.models import OutputFormat

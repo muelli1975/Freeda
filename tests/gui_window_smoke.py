@@ -4,7 +4,7 @@ import sys
 from ctypes import wintypes
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 if sys.platform != "win32":
     print("Windows taskbar check: not applicable on this platform")
     raise SystemExit(0)

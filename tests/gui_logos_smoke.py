@@ -2,7 +2,7 @@
 import sys, json, shutil, tempfile, time
 from pathlib import Path
 from unittest.mock import patch
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from gui_helpers import wait_for_job
 from PIL import Image,ImageDraw
 import freeda.gui as gui

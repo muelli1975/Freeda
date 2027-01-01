@@ -4,7 +4,7 @@ from pathlib import Path
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import numpy as np
 from PIL import Image, ImageGrab
 from freeda.gui import FreedaApp, CropDialog

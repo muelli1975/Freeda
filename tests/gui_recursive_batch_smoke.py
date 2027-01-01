@@ -5,7 +5,7 @@ import tempfile
 from threading import Event
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from PIL import Image
 from gui_helpers import wait_for_job
 import freeda.batch as batch
