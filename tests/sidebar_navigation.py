@@ -156,6 +156,32 @@ def verify(mode, language):
             errors.append((mode,language,key))
 
 
+def collapse_print_rows():
+    """An expanded print sidebar must survive an immediate preset change at its end."""
+    names = ("margin_mode_var", "caption_unit_var", "color_preset_var", "print_format_var",
+             "layout_var", "caption_mode_var", "logo_unit_var")
+    previous = [getattr(app, name).get() for name in names]
+    expected = set(controls(app.sidebar))
+    assert expected and app.sidebar.winfo_viewable()
+    values = ("Exakte Ränder in mm", "Punkt (pt)", next(k for k,v in gui.COLOR_PRESETS.items() if v is None),
+              "Benutzerdefiniert", "Parallelblick + Kreuzblick", "Logo", "Millimeter (mm)")
+    for key, value in zip(names, values):
+        getattr(app, key).set(value)
+    app._toggle_print_precision()
+    app._refresh_preset_controls()
+    app.update()
+    canvas.yview_moveto(1)
+    app.update()
+    print("Expanded print", canvas.yview(), canvas.bbox("all"), app.sidebar.winfo_geometry(), flush=True)
+    for key, value in zip(names, previous):
+        getattr(app, key).set(value)
+    app._refresh_preset_controls()
+    app._toggle_print_precision()
+    app.update()
+    print("Restored print", canvas.yview(), canvas.bbox("all"), app.sidebar.winfo_geometry(), flush=True)
+    assert app.sidebar.winfo_viewable() and set(controls(app.sidebar)) == expected
+
+
 errors = []
 with tempfile.TemporaryDirectory() as folder:
     base = Path(folder)
@@ -180,6 +206,8 @@ with tempfile.TemporaryDirectory() as folder:
             for mode in ("Web","Print"):
                 for language in ("Deutsch","English"):
                     verify(mode,language)
+                    if mode == "Print":
+                        collapse_print_rows()
                     assert (app.winfo_width(),app.winfo_height()) == (1680,1080)
         assert not errors, errors
         for button in app.mode_selector.winfo_children():
