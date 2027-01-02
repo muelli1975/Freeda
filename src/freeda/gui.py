@@ -518,36 +518,6 @@ def _mode_keys(selector):
             ui.keys(button)
 
 
-def _bind_entry_focus(root):
-    # CTk draws its own border around the native Entry. Restore the exact
-    # per-field style on exit, including the original corner geometry.
-    def enter(event):
-        field = event.widget.master
-        if not isinstance(field, (ctk.CTkEntry, ctk.CTkComboBox)):
-            return
-        if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
-            return
-        ui_widgets.reveal(field)
-        field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
-        # CTkEntry recalculates the native text area's vertical padding
-        # from the border width. Only the painted focus edge should change.
-        entry = event.widget
-        padding = entry.grid_info()['pady'] if isinstance(field, ctk.CTkEntry) else None
-        field.configure(border_color='#c6a95e', border_width=1)
-        if padding is not None:
-            entry.grid_configure(pady=padding)
-
-    def leave(event):
-        field = event.widget.master
-        if hasattr(field, '_focus_edge'):
-            color, width = field._focus_edge
-            del field._focus_edge
-            field.configure(border_color=color, border_width=width)
-
-    root.bind_class('Entry', '<FocusIn>', enter, add='+')
-    root.bind_class('Entry', '<FocusOut>', leave, add='+')
-
-
 class FreedaApp(LocalisedUI, ctk.CTk):
     def _set_scaling(self, new_widget_scaling, new_window_scaling):
         previous = self._get_window_scaling()
@@ -560,7 +530,6 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         super().__init__(fg_color=BG_MAIN)
         ui.install(self, ctk_theme=ctk.ThemeManager.theme)
         ui_sidebar.install(self)
-        _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
             self.update_idletasks()
@@ -721,7 +690,7 @@ class FreedaApp(LocalisedUI, ctk.CTk):
                                     role="start" if primary else role)
 
     def _entry(self, parent, variable, placeholder=""):
-        return ctk.CTkEntry(
+        return ui_widgets.CTkEntry(
             parent,
             textvariable=variable,
             fg_color=INPUT_BG,
