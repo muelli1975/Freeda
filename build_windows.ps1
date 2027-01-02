@@ -58,6 +58,8 @@ if ($LASTEXITCODE -ne 0) { throw "Source/license snapshot failed." }
 & $Python scripts/portable_layout.py $Package --install
 if ($LASTEXITCODE -ne 0) { throw "Portable layout failed." }
 Compress-Archive -Path $Package -DestinationPath $Zip -CompressionLevel Optimal -Force
+& $Python scripts/package_guard.py $Zip
+if ($LASTEXITCODE -ne 0) { throw "Package inventory failed." }
 $Hash = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
 $ChecksumName = if ($TestBuild) { "${PackageName}_SHA256.txt" } else { "SHA256SUMS.txt" }
 "$Hash  $PackageName.zip" | Set-Content -Encoding ASCII (Join-Path $Release $ChecksumName)

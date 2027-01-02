@@ -22,18 +22,8 @@ def collect_notices(directory, dependencies):
                     shutil.copy2(source, target)
 
 
-def prepare(root, package, allowed):
-    tracked = subprocess.check_output(["git", "ls-files"], cwd=root, text=True).splitlines()
-    destination = package / "source"
-    if destination.exists():
-        shutil.rmtree(destination)
-    for name in tracked:
-        relative = Path(name)
-        if relative.parts[0] in allowed:
-            source = root / relative
-            if source.is_file():
-                target = destination / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, target)
+def prepare(root, package):
+    from package_guard import copy_sources
+    copy_sources(package / 'source')
     collect_notices(package / "licenses", RUNTIME + ("pyinstaller",))
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
