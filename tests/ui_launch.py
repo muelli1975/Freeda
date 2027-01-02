@@ -97,12 +97,43 @@ def observe(dpi,iteration,prefix=""):
         if iteration==1 and result['tab_seconds']:
             for j in range(2):
                 press(h,112)
-                time.sleep(.8)
-                dlgs=[w for w in windows(proc.pid) if w[0]!=h and w[1]]
-                if not dlgs:break
-                dh,caption,_=dlgs[0]
+                sent = time.monotonic()
+                while True:
+                    dlgs = [w for w in windows(proc.pid) if w[0] != h and w[1]]
+                    if dlgs:
+                        dh, caption, _ = dlgs[0]
+                        break
+                    if time.monotonic() - sent > 4:
+                        raise AssertionError("F1 did not open")
+                    time.sleep(.01)
+                bounds = box(dh)
+                # Record the client area from the first observed opaque frame.
+                # Title-bar activation and the OS shadow are outside this crop.
+                start_help = time.monotonic()
+                samples = []
+                while not samples or time.monotonic() - start_help < .65:
+                    rect, origin = W.RECT(), W.POINT()
+                    assert u.GetClientRect(dh, c.byref(rect))
+                    assert u.ClientToScreen(dh, c.byref(origin))
+                    alpha, flags = c.c_ubyte(255), W.DWORD()
+                    layered = u.GetLayeredWindowAttributes(dh, None, c.byref(alpha), c.byref(flags))
+                    if not (layered and flags.value & 2 and alpha.value == 0):
+                        area = (origin.x, origin.y, origin.x+rect.right, origin.y+rect.bottom)
+                        frame = ImageGrab.grab(bbox=area)
+                        samples.append((time.monotonic() - sent, area, frame))
+                    if time.monotonic() - start_help > 2:
+                        raise AssertionError('Help stayed transparent')
+                    time.sleep(.015)
+                last = samples[-1][2]
+                transitions = []
+                for number, (elapsed, area, frame) in enumerate(samples):
+                    change = ImageChops.difference(frame, last).getbbox() if last.size == frame.size else 'resized'
+                    if number == 0 or change:
+                        frame.save(out/(tag+'-help'+str(j)+'-frame'+str(number)+'.png'))
+                    transitions.append([round(elapsed, 3), area, change])
+                result.setdefault('help_frames', []).append(transitions)
                 check_icon(dh, APP, dpi, 'F1')
-                bounds=box(dh)
+                assert bounds == box(dh), ('F1 moved after opening', bounds, box(dh))
                 capture(tag+'-help'+str(j),bounds)
                 press(dh,27)
                 time.sleep(.35)

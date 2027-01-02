@@ -99,7 +99,7 @@ with TemporaryDirectory() as tmp:
                          (60, -799))
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'ab3eb7052070fd6267fcd6b41846966e39e6bbaae619996fd5799e069b36f0f9', 'ui_ctk.py': '9ed6b211de499d76539d0baa6aa304a996c8064c46e5e8be6dde0b9f59bb4776'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'f70dd4194a061067a22ddd93d7fa522086ee730b564b1f834b1a98712a30069a', 'ui_ctk.py': '3616a4c0a4aa29f0bb1359efc7b77944818b09a674812f2d6049468b30fd5ae7'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -410,7 +410,7 @@ with TemporaryDirectory() as tmp:
             self.assertEqual(before, (button.winfo_reqwidth(), button.winfo_reqheight()))
             name = button.cget("style")
             self.assertEqual(style.layout(name)[0][0], "Standard04.normal")
-            self.assertEqual(button.bindtags()[0], "Standard04Keys")
+            self.assertEqual(button.bindtags()[:2], ("DesktopNavigation", "Standard04Keys"))
             self.assertEqual(button.bindtags().count("Standard04Keys"), 1)
             self.assertEqual(name, "DialogAction.TButton")
             self.assertNotIn("DialogAction.border", style.element_names())
@@ -584,6 +584,21 @@ with TemporaryDirectory() as tmp:
         self.assertEqual(check.cget("checkbox_height"), 24)
         self.assertIs(first.tk_focusNext(), check)
         self.assertIs(check.tk_focusPrev(), first)
+        self.assertFalse(first._canvas.itemcget("standard04", "dash"))
+        first.event_generate("<Tab>")
+        root.update()
+        self.assertIs(root.focus_get(), check)
+        check.event_generate("<Shift-Tab>")
+        root.update()
+        self.assertIs(root.focus_get(), first)
+        self.assertTrue(first._canvas.itemcget("standard04", "dash"))
+        root.event_generate("<ButtonPress-1>")
+        root.update()
+        self.assertFalse(first._canvas.itemcget("standard04", "dash"))
+        first.event_generate("<Tab>")
+        root.update()
+        check.event_generate("<Shift-Tab>")
+        root.update()
         self.assertTrue(first._canvas.itemcget("standard04", "dash"))
         first._canvas.event_generate("<Enter>")
         root.update()
