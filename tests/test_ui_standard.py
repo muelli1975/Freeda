@@ -151,7 +151,7 @@ with TemporaryDirectory() as tmp:
             check(self.ui.EDGE)
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '7c35fb4caebd57d52b0865f9b1c3ef499d544ecae37b010b3f8cdf82bffd8b5b', 'ui_ctk.py': '3836af398e9efab7647e45e2865ce075fd620bc358dcdf18e99e7f7fa8142a14'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '085ad657cc9ffccc11a06e4f4af872efc33401c5051c12adf4591c6847c8f5a8', 'ui_ctk.py': '06618db987175d2ae0d6ba4a39196f97b975c744d24d216b09f4f2917fc77eeb'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -521,6 +521,39 @@ with TemporaryDirectory() as tmp:
                 button.event_generate("<KeyRelease-%s>" % key)
                 root.update()
                 self.assertEqual(len(hits) - count, int(not disabled))
+
+    def test_rendered_choice_edges(self):
+        import sys
+        if __package__:
+            from .choice_edges import run
+        else:
+            from choice_edges import run
+        if sys.platform == "darwin":
+            self.skipTest("Native Aqua menus and screen recording permissions")
+        try:
+            import customtkinter as ctk
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        if not hasattr(ctk, "set_widget_scaling"):
+            self.skipTest("Logic-only test double")
+        try:
+            root = ctk.CTk()
+        except self.tk.TclError as exc:
+            self.skipTest(str(exc))
+        def close():
+            for timer in root.tk.splitlist(root.tk.call("after", "info")):
+                root.tk.call("after", "cancel", timer)
+            root.destroy()
+
+        self.addCleanup(close)
+        self.addCleanup(ctk.set_widget_scaling, 1)
+        errors = []
+        root.report_callback_exception = lambda *args: errors.append(args)
+        self.addCleanup(self.assertEqual, errors, [])
+        paths = sys.path[:]
+        self.addCleanup(sys.path.__setitem__, slice(None), paths)
+        sys.path[:0] = [str(ROOT / "src"), str(ADAPTER)]
+        run(self, root, "freeda")
 
     def test_menu_edges_on_both_levels(self):
         self.assertEqual(self.ui.MENU_EDGE, "#555555")
