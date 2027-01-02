@@ -1399,6 +1399,13 @@ class FreedaApp(LocalisedUI, ctk.CTk):
         self.previous_button.grid(row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL))
         self.next_button = self._button(nav, "Nächstes ▶", lambda: self.navigate(1))
         self.next_button.grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0))
+        if self.tk.call("tk", "windowingsystem") == "x11":
+            # Some Tk builds pick a bitmap emoji font for these two arrows
+            # and return invalid advances. Keep both labels in a text font.
+            face = self.previous_button.cget("font")
+            if any(not 0 < face.measure(char) <= face.metrics("linespace") * 2 for char in "◀▶"):
+                for button in (self.previous_button, self.next_button):
+                    button.configure(font=ctk.CTkFont(family="DejaVu Sans", size=face.cget("size")))
         self.navigation_status = self._label(self.footer, "")
         self.navigation_status.configure(wraplength=SIDEBAR_WIDTH - 40, justify="left", width=SIDEBAR_WIDTH - 40)
         self.navigation_status.grid(row=2, column=0, sticky="ew", padx=ui.INSET)

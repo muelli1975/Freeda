@@ -30,6 +30,7 @@ def wait(app, condition):
 
 def focus_target(app, widget):
     """Wait for X11 to acknowledge a single focus request before inspecting paint."""
+    app._keyboard_navigation = True  # Simulate Tab traversal on the focus target.
     start = time.monotonic()
     # CTkButton.focus_force() redirects to a label that can be remapped as
     # text or scale changes. Target the frame used by Tab and its bindings.
@@ -292,6 +293,7 @@ with tempfile.TemporaryDirectory() as directory:
                         assert guide.panels.canvas.winfo_width() == guide.panels.winfo_width()
                         print("HELP CHECKED", name, flush=True)
                         guide.destroy()
+                        app.update()  # Repaint controls uncovered by closing the guide.
                         assert secondary.cget("state") == "disabled"
                         colors(secondary, "disabled")
                         primary._canvas.event_generate("<Enter>")
